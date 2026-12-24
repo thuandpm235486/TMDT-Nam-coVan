@@ -1,0 +1,38 @@
+import "./globals.css";
+import type { Metadata } from "next";
+import { Playfair_Display } from "next/font/google";
+import { Toaster } from "sonner";
+
+const playfairDisplay = Playfair_Display({
+  subsets: ["vietnamese", "latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Mộc Chi Thảo — Linh chi tự nhiên (mocchithao.com)",
+  description: "mocchithao.com — Thương mại Điện tử Nấm Vân Chi Đỏ & Linh chi tự nhiên",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="vi" className={playfairDisplay.variable}>
+      <body className="min-h-screen bg-slate-50 font-sans text-sm text-slate-900 antialiased">
+        {children}
+        <Toaster
+          position="top-right"
+          richColors
+          closeButton
+          toastOptions={{
+            classNames: {
+              toast: "rounded-xl border border-slate-200 shadow-lg font-sans",
+              title: "text-sm font-medium",
+              description: "text-xs opacity-90",
+            },
+          }}
+        />
+      </body>
+    </html>
+  );
+}

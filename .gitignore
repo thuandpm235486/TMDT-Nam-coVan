@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+node_modules/
+.next/
+*.db
+.pytest_cache/
+
+.agent/
+.agents/
+skills-lock.json
+design-system/
+frontend/tsconfig.tsbuildinfo
+
+AGENTS.md

@@ -1,0 +1,168 @@
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+class FormulaItemIn(BaseModel):
+    product_id: int = Field(gt=0)
+    quantity: Decimal = Field(gt=0, max_digits=18, decimal_places=6)
+
+
+class SubstrateFormulaIn(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    base_bag_count: int = Field(gt=0)
+    items: list[FormulaItemIn] = Field(min_length=1)
+
+    @field_validator("name")
+    @classmethod
+    def name_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Tên công thức không được để trống")
+        return value
+
+    @model_validator(mode="after")
+    def unique_products(self):
+        product_ids = [item.product_id for item in self.items]
+        if len(product_ids) != len(set(product_ids)):
+            raise ValueError("Mỗi hàng hóa chỉ được xuất hiện một lần trong công thức")
+        return self
+
+
+class FormulaItemOut(BaseModel):
+    id: int
+    product_id: int
+    sku: str
+    product_name: str
+    unit: str
+    quantity: Decimal
+    position: int
+
+
+class SubstrateFormulaOut(BaseModel):
+    id: int
+    name: str
+    base_bag_count: int
+    items: list[FormulaItemOut]
+
+
+class FormulaProductOut(BaseModel):
+    id: int
+    sku: str
+    name: str
+    unit: str
+    product_type: str
+
+
+class BatchCreateIn(BaseModel):
+    formula_id: int = Field(gt=0)
+    bag_count: int = Field(gt=0)
+    warehouse_id: int | None = Field(default=None, gt=0)
+    bin_id: int | None = Field(default=None, gt=0)
+    assignee_id: int | None = Field(default=None, gt=0)
+    start_date: date | None = None
+    expected_end_date: date | None = None
+    note: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        if self.start_date and self.expected_end_date and self.expected_end_date <= self.start_date:
+            raise ValueError("Ngày dự kiến hoàn thành phải sau ngày bắt đầu")
+        return self
+
+
+class BatchUpdateIn(BaseModel):
+    warehouse_id: int | None = Field(default=None, gt=0)
+    bin_id: int | None = Field(default=None, gt=0)
+    assignee_id: int | None = Field(default=None, gt=0)
+    expected_end_date: date | None = None
+    actual_end_date: date | None = None
+    fresh_yield_kg: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
+    dry_yield_kg: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class BatchAdvanceIn(BaseModel):
+    to_status: str = Field(min_length=1, max_length=30)
+    rejected_bags: int = Field(default=0, ge=0)
+    fresh_yield_kg: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
+    dry_yield_kg: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
+    actual_end_date: date | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class BatchItemOut(BaseModel):
+    id: int
+    product_id: int
+    sku: str
+    product_name: str
+    unit: str
+    base_quantity: Decimal
+    required_quantity: Decimal
+    position: int
+
+
+class BatchStageLogOut(BaseModel):
+    id: int
+    from_status: str | None
+    to_status: str
+    changed_by_id: int
+    changed_by_name: str
+    changed_at: datetime
+    rejected_bags: int
+    note: str | None
+
+
+class ProductionBatchOut(BaseModel):
+    id: int
+    batch_code: str
+    formula_id: int
+    formula_name: str
+    bag_count: int
+    rejected_bag_count: int
+    active_bag_count: int
+    status: str
+    status_label: str
+    warehouse_id: int | None
+    warehouse_name: str | None
+    bin_id: int | None
+    bin_code: str | None
+    assignee_id: int | None
+    assignee_name: str | None
+    start_date: date
+    expected_end_date: date | None
+    actual_end_date: date | None
+    fresh_yield_kg: Decimal | None
+    dry_yield_kg: Decimal | None
+    note: str | None
+    materials_issued: bool = False
+    created_by_id: int
+    created_at: datetime
+    updated_at: datetime
+    items: list[BatchItemOut]
+    stage_logs: list[BatchStageLogOut]
+
+
+class BatchWarehouseOption(BaseModel):
+    id: int
+    code: str
+    name: str
+
+
+class BatchBinOption(BaseModel):
+    id: int
+    warehouse_id: int
+    code: str
+
+
+class BatchAssigneeOption(BaseModel):
+    id: int
+    full_name: str
+    email: str
+
+
+class BatchFormOptionsOut(BaseModel):
+    warehouses: list[BatchWarehouseOption]
+    bins: list[BatchBinOption]
+    assignees: list[BatchAssigneeOption]
