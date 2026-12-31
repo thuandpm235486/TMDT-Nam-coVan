@@ -5,4 +5,5 @@ export interface NavItem {
   href: string | null;
   /** Quyền cần có để thấy mục này, dạng "warehouse:view". null = ai đăng nhập cũng thấy. */
   requiredPermission: string | null;
+  hidden?: boolean;
 }

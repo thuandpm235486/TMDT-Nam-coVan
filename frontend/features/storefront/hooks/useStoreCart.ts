@@ -29,6 +29,21 @@ function writeCart(items: StoreCartItem[]) {
   }
 }
 
+export function removePurchasedItems(purchased: StoreCartItem[]) {
+  const quantities = new Map(purchased.map((item) => [item.variantId, item.quantity]));
+  writeCart(readCart().map((item) => ({ ...item, quantity: item.quantity - (quantities.get(item.variantId) ?? 0) }))
+    .filter((item) => item.quantity > 0));
+}
+
+export function beginDirectCheckout(product: StoreProduct, variant: StoreVariant) {
+  const item: StoreCartItem = {
+    productId: product.id, slug: product.slug, name: product.name,
+    image: resolveProductImage(product), variantId: variant.id,
+    packLabel: variant.packLabel, sku: variant.sku, unitPrice: variant.retailPrice, quantity: 1,
+  };
+  sessionStorage.setItem("mct_checkout", JSON.stringify({ mode: "direct", items: [item] }));
+}
+
 export function useStoreCart() {
   const [items, setItems] = useState<StoreCartItem[]>([]);
 

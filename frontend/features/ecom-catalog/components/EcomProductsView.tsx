@@ -53,7 +53,7 @@ export function EcomProductsView({ canCreate, canUpdate, canDelete }: EcomProduc
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Sản phẩm TMĐT &amp; Biến thể</h1>
-          <p className="text-sm text-slate-500">Quản lý hiển thị bán hàng, quy cách đóng gói, giá bán lẻ / B2B và Combo</p>
+          <p className="text-sm text-slate-500">Quản lý sản phẩm, quy cách đóng gói, giá bán và combo</p>
         </div>
         {canCreate && (
           <Button onClick={() => setProductModal({ open: true })}>
@@ -96,7 +96,6 @@ export function EcomProductsView({ canCreate, canUpdate, canDelete }: EcomProduc
               <th className="w-8 px-3 py-3" />
               <th className="px-4 py-3">Sản phẩm TMĐT</th>
               <th className="px-4 py-3">Danh mục</th>
-              <th className="px-4 py-3">Chứng nhận / Lô</th>
               <th className="px-4 py-3">Biến thể</th>
               <th className="px-4 py-3">Trạng thái</th>
               <th className="px-4 py-3 text-right">Thao tác</th>
@@ -105,13 +104,13 @@ export function EcomProductsView({ canCreate, canUpdate, canDelete }: EcomProduc
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                   Đang tải danh sách...
                 </td>
               </tr>
             ) : products.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                   Chưa có sản phẩm TMĐT nào.
                 </td>
               </tr>
@@ -139,22 +138,11 @@ export function EcomProductsView({ canCreate, canUpdate, canDelete }: EcomProduc
                               Combo
                             </Badge>
                           )}
+                          {p.isFeatured && <Badge variant="brand" className="ml-1">Trang chủ</Badge>}
                         </div>
                         <div className="font-mono text-xs text-slate-400">/{p.slug}</div>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{p.categoryName}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {p.certifications.map((c) => (
-                            <Badge key={c} variant="success">
-                              {c}
-                            </Badge>
-                          ))}
-                        </div>
-                        {p.defaultBatchCode && (
-                          <div className="mt-1 font-mono text-xs text-slate-500">Lô: {p.defaultBatchCode}</div>
-                        )}
-                      </td>
                       <td className="px-4 py-3">
                         <button
                           type="button"
@@ -196,7 +184,7 @@ export function EcomProductsView({ canCreate, canUpdate, canDelete }: EcomProduc
                     </tr>
                     {expanded && (
                       <tr className="bg-slate-50/60">
-                        <td colSpan={7} className="px-6 py-4">
+                        <td colSpan={6} className="px-6 py-4">
                           <div className="mb-2 flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                               Danh sách biến thể quy cách ({p.variants.length})

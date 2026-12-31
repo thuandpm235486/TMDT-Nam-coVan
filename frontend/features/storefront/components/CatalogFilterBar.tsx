@@ -8,11 +8,11 @@ import type { StoreCatalogFilter, StoreCategory } from "../types";
 const CERT_OPTIONS = ["GACP-WHO", "Pasteur", "AI Sạch mốc"] as const;
 const WEIGHT_OPTIONS = [
   { label: "Tất cả khối lượng", value: "" },
-  { label: "50g", value: "50" },
-  { label: "90g (Trà 30 túi)", value: "90" },
   { label: "100g", value: "100" },
-  { label: "120g (60 viên)", value: "120" },
+  { label: "150g", value: "150" },
+  { label: "200g", value: "200" },
   { label: "250g", value: "250" },
+  { label: "500g", value: "500" },
 ] as const;
 
 export interface CatalogFilterBarProps {

@@ -2,11 +2,12 @@
 
 import { ArrowLeft, CheckCircle2, Package, ShieldCheck, ShoppingBag, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
 import { useProductDetail } from "../hooks/useProductDetail";
-import { useStoreCart } from "../hooks/useStoreCart";
+import { beginDirectCheckout, useStoreCart } from "../hooks/useStoreCart";
 import { resolveProductImage } from "../productImage";
 import { BatchIotCertificateCard } from "./BatchIotCertificateCard";
 import { StoreFooter } from "./StoreFooter";
@@ -19,6 +20,7 @@ export interface ProductDetailViewProps {
 }
 
 export function ProductDetailView({ slug }: ProductDetailViewProps) {
+  const router = useRouter();
   const { product, selectedVariant, setSelectedVariantId, loading, error } =
     useProductDetail(slug);
   const { addItem } = useStoreCart();
@@ -78,7 +80,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
               </div>
 
               {/* Hồ sơ Lô sản xuất IoT (T06.4 + T06.5 — bám tiêu chí [P1-02]) */}
-              <BatchIotCertificateCard product={product} />
+              {(product.traceability || product.defaultBatchCode) && <BatchIotCertificateCard product={product} />}
             </div>
 
             {/* Cột phải: Thông tin, Giá, Chọn quy cách */}
@@ -182,8 +184,12 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
                   disabled={!selectedVariant}
                   onClick={() => {
                     if (!selectedVariant) return;
-                    addItem(product, selectedVariant, 1);
-                    window.dispatchEvent(new Event("mct-open-cart"));
+                    try {
+                      beginDirectCheckout(product, selectedVariant);
+                      router.push("/thanh-toan");
+                    } catch {
+                      setNotice("Không thể mở thanh toán. Vui lòng bật lưu trữ trình duyệt và thử lại.");
+                    }
                   }}
                 >
                   <ShoppingBag className="h-4 w-4" /> MUA NGAY
@@ -204,7 +210,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
 
               {notice && <Alert kind="info" message={notice} />}
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-stone-100 pt-4 text-xs text-stone-700">
+              {(product.traceability || product.defaultBatchCode) && <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-stone-100 pt-4 text-xs text-stone-700">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-mushroom" /> Chính hãng quét QR
                 </span>
@@ -214,7 +220,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
                 <span className="inline-flex items-center gap-1.5">
                   <Truck className="h-4 w-4 text-mushroom" /> Giao nhanh 2–4 ngày
                 </span>
-              </div>
+              </div>}
 
               {(product.uses || product.usageGuide || product.description) && (
                 <div className="space-y-3 border-t border-stone-100 pt-4 text-sm text-stone-700">

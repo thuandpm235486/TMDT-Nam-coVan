@@ -26,7 +26,7 @@ export function useStorefrontCatalog(filter: StoreCatalogFilter): UseStorefrontC
     service
       .listPublicCategories()
       .then((cats) => {
-        if (active) setCategories(cats);
+        if (active) setCategories(cats.filter((category) => category.productCount > 0));
       })
       .catch(() => {
         // Danh mục lỗi vẫn cho phép tải danh sách sản phẩm

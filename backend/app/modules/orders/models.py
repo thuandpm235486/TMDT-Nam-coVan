@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base import Base, TimestampMixin
@@ -30,8 +30,16 @@ class Order(Base, TimestampMixin):
     order_type: Mapped[str] = mapped_column(String(10), default="b2c")
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     customer_name: Mapped[str] = mapped_column(String(255))
+    customer_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     customer_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     shipping_address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    shipping_method: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    shipping_fee_estimate: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    shipping_weight_grams: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    shipping_weight_estimated: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    shipping_eta_min_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    shipping_eta_max_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    shipping_carrier: Mapped[str | None] = mapped_column(String(20), nullable=True)
     total_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal("0"))
     note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     created_by_id: Mapped[int] = mapped_column(

@@ -17,14 +17,12 @@ export function useSessionLoader(): SessionContextValue {
       .then(async (user) => {
         if (cancelled) return;
         if (!user) {
-          await logoutService().catch(() => undefined);
           if (!cancelled) setState({ status: "anonymous", user: null });
           return;
         }
         setState({ status: "authenticated", user });
       })
-      .catch(async () => {
-        await logoutService().catch(() => undefined);
+      .catch(() => {
         if (!cancelled) setState({ status: "anonymous", user: null });
       });
     return () => {

@@ -50,6 +50,7 @@ export interface EcomProductDto {
   seo_desc: string | null;
   sort_order: number;
   is_published: boolean;
+  is_featured: boolean;
   variants: VariantDto[];
   combo_items: ComboItemDto[];
 }
@@ -122,6 +123,7 @@ export interface EcomProduct {
   seoDesc: string;
   sortOrder: number;
   isPublished: boolean;
+  isFeatured: boolean;
   variants: ProductVariant[];
   comboItems: ComboItem[];
 }
@@ -157,6 +159,7 @@ export interface EcomProductInput {
   seoDesc: string;
   sortOrder: number;
   isPublished: boolean;
+  isFeatured: boolean;
 }
 
 export interface VariantInput {

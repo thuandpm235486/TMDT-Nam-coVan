@@ -6,6 +6,7 @@ import type {
   OrderProductOption,
   OrderProductOptionDto,
   OrderProductPrice,
+  ShippingCarrier,
 } from "./types";
 
 function toOrder(dto: OrderDto): Order {
@@ -19,6 +20,13 @@ function toOrder(dto: OrderDto): Order {
     customerName: dto.customer_name,
     customerPhone: dto.customer_phone,
     shippingAddress: dto.shipping_address,
+    shippingFeeEstimate: dto.shipping_fee_estimate == null ? null : Number(dto.shipping_fee_estimate),
+    shippingWeightGrams: dto.shipping_weight_grams,
+    shippingWeightEstimated: dto.shipping_weight_estimated,
+    shippingEtaMinDays: dto.shipping_eta_min_days,
+    shippingEtaMaxDays: dto.shipping_eta_max_days,
+    shippingCarrier: dto.shipping_carrier,
+    shippingCarrierLabel: dto.shipping_carrier_label,
     totalAmount: Number(dto.total_amount),
     note: dto.note,
     createdById: dto.created_by_id,
@@ -116,8 +124,8 @@ export async function confirmOrder(id: number): Promise<Order> {
   return toOrder(await apiRequest<OrderDto>("POST", `/orders/${id}/confirm`, {}));
 }
 
-export async function shipOrder(id: number): Promise<Order> {
-  return toOrder(await apiRequest<OrderDto>("POST", `/orders/${id}/ship`, {}));
+export async function shipOrder(id: number, carrier: ShippingCarrier): Promise<Order> {
+  return toOrder(await apiRequest<OrderDto>("POST", `/orders/${id}/ship`, { carrier }));
 }
 
 export async function completeOrder(id: number): Promise<Order> {

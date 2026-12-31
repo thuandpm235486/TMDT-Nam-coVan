@@ -1,11 +1,12 @@
 "use client";
 
-import { Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
+import { Menu, Minus, Plus, Search, ShoppingBag, Trash2, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchSuggestions } from "../hooks/useSearchSuggestions";
 import { useStoreCart } from "../hooks/useStoreCart";
+import { storeNavigation } from "../navigation";
 import { resolveProductImage } from "../productImage";
 import { BrandLogo } from "./BrandLogo";
 
@@ -23,11 +24,16 @@ export function StoreHeader({
   transparentOverHero = false,
 }: StoreHeaderProps) {
   const router = useRouter();
-  const { items: cartItems, totalCount: cartTotal, subtotal, updateQty, removeItem, clearCart } = useStoreCart();
+  const pathname = usePathname();
+  const { items: cartItems, totalCount: cartTotal, updateQty, removeItem, clearCart } = useStoreCart();
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const selectedItems = cartItems.filter((item) => selectedIds.includes(item.variantId));
+  const selectedTotal = selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const [keyword, setKeyword] = useState(search);
   const [searchOpen, setSearchOpen] = useState(Boolean(search));
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -101,6 +107,7 @@ export function StoreHeader({
   }
 
   const isOverlay = transparentOverHero && !scrolled;
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <>
@@ -110,42 +117,30 @@ export function StoreHeader({
       } ${
         isOverlay
           ? "bg-transparent text-white"
-          : "bg-[#5C1812]/95 text-amber-50 shadow-[0_8px_24px_-8px_rgba(42,10,7,0.55)] backdrop-blur-md"
+          : "bg-forest-dark text-amber-50 shadow-[0_8px_24px_-8px_rgba(20,35,31,0.55)]"
       }`}
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-2 sm:px-6">
         <Link href="/" className="group flex items-center transition-transform duration-200 hover:scale-[1.03]">
-          <BrandLogo className="h-[70px] w-auto sm:h-[76px]" darkText={isOverlay} />
+          <BrandLogo className="size-16 sm:size-28" />
         </Link>
 
         <nav
-          className={`hidden items-center gap-7 text-sm font-semibold md:flex ${
+          aria-label="Điều hướng chính"
+          className={`hidden items-center gap-5 text-sm font-semibold xl:flex ${
             isOverlay ? "text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]" : "text-amber-50/95"
           }`}
         >
-          <Link href="/" className="transition-colors hover:text-amber-200">
-            Trang chủ
-          </Link>
-          <Link href="/shop" className="transition-colors hover:text-amber-200">
-            Sản phẩm
-          </Link>
-          <Link
-            href="/shop?category=PHOI-GIONG#catalog-section"
-            className="transition-colors hover:text-amber-200"
-          >
-            Hợp tác B2B/HTX
-          </Link>
-          <a
-            href="https://iot.megatechaiag.com/"
-            target="_blank"
-            rel="noreferrer"
-            className="transition-colors hover:text-amber-200"
-          >
-            Tra cứu SCADA
-          </a>
+          {storeNavigation.map(({ href, label }) => (
+            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+              className="whitespace-nowrap py-3 transition-colors hover:text-copper-light aria-[current=page]:text-copper-light">
+              {label}
+            </Link>
+          ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <Link href="/tai-khoan" aria-label="Tài khoản" title="Tài khoản" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white hover:bg-black/40"><UserRound className="h-5 w-5" /></Link>
           <div ref={wrapperRef} className="relative">
             {searchOpen ? (
               <form
@@ -188,14 +183,14 @@ export function StoreHeader({
                   setSearchOpen(true);
                   setDropdownOpen(true);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white backdrop-blur-sm transition-colors hover:bg-black/40"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white transition-colors hover:bg-black/40"
               >
                 <Search className="h-4 w-4" />
               </button>
             )}
 
             {searchOpen && dropdownOpen && keyword.trim().length > 0 && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl sm:w-96">
+              <div className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl sm:w-96">
                 {suggestionsLoading ? (
                   <div className="px-4 py-3 text-xs text-stone-500">Đang tìm sản phẩm...</div>
                 ) : suggestions.length === 0 ? (
@@ -250,13 +245,35 @@ export function StoreHeader({
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-2 text-sm font-semibold text-mushroom-dark shadow-md transition-colors hover:bg-white"
+            aria-label={`Giỏ hàng (${cartTotal || cartCount} sản phẩm)`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-sm font-semibold text-mushroom-dark shadow-md transition-colors hover:bg-white sm:px-4"
           >
             <ShoppingBag className="h-4 w-4" />
-            <span className="tabular-nums">Giỏ hàng ({cartTotal || cartCount})</span>
+            <span className="tabular-nums"><span className="hidden sm:inline">Giỏ hàng </span>({cartTotal || cartCount})</span>
+          </button>
+          <button
+            type="button"
+            aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+            aria-expanded={menuOpen}
+            aria-controls="store-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-black/25 text-white xl:hidden"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
+      {menuOpen && (
+        <nav id="store-mobile-menu" aria-label="Điều hướng chính" className="border-t border-white/15 bg-forest-dark px-4 py-2 text-sm font-semibold text-amber-50 xl:hidden">
+          {storeNavigation.map(({ href, label }) => (
+            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+              className="block min-h-11 rounded-lg px-3 py-3 hover:bg-white/10 aria-[current=page]:text-copper-light">
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       </header>
 
       {/* Ngăn kéo Giỏ hàng (đặt ngoài header để không bị kẹt chiều cao bởi backdrop-blur) */}
@@ -304,6 +321,7 @@ export function StoreHeader({
                       key={item.variantId}
                       className="flex gap-3 rounded-xl border border-stone-200/80 bg-white p-3"
                     >
+                      <input type="checkbox" checked={selectedIds.includes(item.variantId)} aria-label={`Chọn ${item.name} ${item.packLabel}`} onChange={(event) => setSelectedIds((ids) => event.target.checked ? [...ids, item.variantId] : ids.filter((id) => id !== item.variantId))} className="mt-1 size-5 shrink-0 accent-mushroom" />
                       <img
                         src={item.image}
                         alt={item.name}
@@ -362,9 +380,9 @@ export function StoreHeader({
             {cartItems.length > 0 && (
               <div className="space-y-3 border-t border-stone-200 bg-white p-5">
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="text-stone-600">Tạm tính</span>
+                  <span className="text-stone-600">Đã chọn ({selectedItems.length})</span>
                   <span className="text-lg font-bold tabular-nums text-mushroom">
-                    {subtotal.toLocaleString("vi-VN")} ₫
+                    {selectedTotal.toLocaleString("vi-VN")} ₫
                   </span>
                 </div>
                 <div className="flex gap-2">
@@ -383,6 +401,15 @@ export function StoreHeader({
                     Tiếp tục mua sắm
                   </button>
                 </div>
+                <button type="button" disabled={selectedItems.length === 0} onClick={() => {
+                  try {
+                    sessionStorage.setItem("mct_checkout", JSON.stringify({ mode: "cart", items: selectedItems }));
+                    setCartOpen(false);
+                    router.push("/thanh-toan");
+                  } catch {
+                    window.alert("Không thể mở thanh toán. Vui lòng bật lưu trữ trình duyệt và thử lại.");
+                  }
+                }} className="flex min-h-11 w-full items-center justify-center rounded-full bg-forest-dark px-5 text-sm font-semibold text-cream hover:bg-forest disabled:cursor-not-allowed disabled:opacity-50">Thanh toán các sản phẩm đã chọn</button>
               </div>
             )}
           </div>

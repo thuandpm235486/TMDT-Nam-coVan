@@ -1,6 +1,9 @@
 from decimal import Decimal
+from io import BytesIO
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -20,9 +23,43 @@ from app.modules.ecom_catalog.schemas import (
     VariantUpdate,
 )
 from app.modules.users.models import User
+from app.modules.ecom_catalog.models import ProductImage
 
 router = APIRouter(tags=["ecom-catalog"])
 M = "ecom"
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+
+
+@router.post("/admin/product-images", status_code=201)
+async def upload_product_image(request: Request, _: User = Depends(require_permission(M, "update")),
+                               db: AsyncSession = Depends(get_db)):
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > MAX_IMAGE_BYTES:
+            raise HTTPException(413, "Ảnh không được lớn hơn 5 MB")
+    try:
+        with Image.open(BytesIO(data)) as image:
+            media_type = IMAGE_TYPES.get(image.format)
+            if not media_type or image.width * image.height > 20_000_000 or getattr(image, "is_animated", False):
+                raise ValueError("unsupported image")
+            image.verify()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(422, "Vui lòng chọn ảnh JPG, PNG hoặc WebP hợp lệ, không quá 20 triệu điểm ảnh")
+    record = ProductImage(id=uuid4().hex, media_type=media_type, data=bytes(data))
+    db.add(record)
+    await db.commit()
+    return {"url": f"/api/v1/product-images/{record.id}"}
+
+
+@router.get("/product-images/{image_id}")
+async def get_product_image(image_id: str, db: AsyncSession = Depends(get_db)):
+    record = await db.get(ProductImage, image_id)
+    if not record:
+        raise HTTPException(404, "Không tìm thấy ảnh")
+    return Response(content=record.data, media_type=record.media_type,
+                    headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
 
 
 # ---------------- Public Storefront (FR-EC-02, FR-EC-04) ----------------

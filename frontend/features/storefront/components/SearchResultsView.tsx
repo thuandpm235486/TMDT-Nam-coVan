@@ -86,7 +86,7 @@ export function SearchResultsView({ query }: SearchResultsViewProps) {
               Không tìm thấy sản phẩm nào khớp với từ khóa “{trimmed}”.
             </p>
             <p className="text-sm text-stone-500">
-              Thử tìm với từ khóa khác như “vân chi”, “trà”, “cao chiết”, “viên nang” hoặc “combo”.
+              Thử tìm với từ khóa khác như “linh chi”, “nguyên tai”, “thái lát”, “trà” hoặc “combo”.
             </p>
             <div>
               <Link

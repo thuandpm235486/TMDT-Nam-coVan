@@ -2,6 +2,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 
 export type OrderType = "b2c" | "b2b";
 export type OrderStatus = "pending" | "confirmed" | "shipping" | "completed" | "cancelled";
+export type ShippingCarrier = "ghn" | "ghtk";
 
 export interface OrderLotAllocationDto {
   id: number;
@@ -34,6 +35,13 @@ export interface OrderDto {
   customer_name: string;
   customer_phone: string | null;
   shipping_address: string | null;
+  shipping_fee_estimate: string | number | null;
+  shipping_weight_grams: number | null;
+  shipping_weight_estimated: boolean | null;
+  shipping_eta_min_days: number | null;
+  shipping_eta_max_days: number | null;
+  shipping_carrier: ShippingCarrier | null;
+  shipping_carrier_label: string | null;
   total_amount: string | number;
   note: string | null;
   created_by_id: number;
@@ -78,6 +86,13 @@ export interface Order {
   customerName: string;
   customerPhone: string | null;
   shippingAddress: string | null;
+  shippingFeeEstimate: number | null;
+  shippingWeightGrams: number | null;
+  shippingWeightEstimated: boolean | null;
+  shippingEtaMinDays: number | null;
+  shippingEtaMaxDays: number | null;
+  shippingCarrier: ShippingCarrier | null;
+  shippingCarrierLabel: string | null;
   totalAmount: number;
   note: string | null;
   createdById: number;

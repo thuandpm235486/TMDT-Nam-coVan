@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
 import { Modal } from "@/shared/ui/Modal";
 import { SelectField } from "@/shared/ui/SelectField";
 import { TextField } from "@/shared/ui/TextField";
+import { errorMessage, resolveMediaUrl, uploadProductImage } from "@/shared/http";
 import type { ActionResult, EcomCategoryOption, EcomProduct, EcomProductInput } from "../types";
-
-const PRESET_CERTS = ["GACP-WHO", "Pasteur", "AI Sạch mốc"] as const;
 
 function toSlug(text: string): string {
   return text
@@ -36,24 +35,37 @@ export function EcomProductForm({ initial, categories, onSubmit, onClose }: Ecom
   const [shortDesc, setShortDesc] = useState(initial?.shortDesc ?? "");
   const [uses, setUses] = useState(initial?.uses ?? "");
   const [usageGuide, setUsageGuide] = useState(initial?.usageGuide ?? "");
-  const [certifications, setCertifications] = useState<string[]>(initial?.certifications ?? ["GACP-WHO"]);
-  const [defaultBatchCode, setDefaultBatchCode] = useState(initial?.defaultBatchCode ?? "");
   const [seoTitle, setSeoTitle] = useState(initial?.seoTitle ?? "");
   const [seoDesc, setSeoDesc] = useState(initial?.seoDesc ?? "");
   const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 0));
   const [isCombo, setIsCombo] = useState(initial?.isCombo ?? false);
   const [isPublished, setIsPublished] = useState(initial?.isPublished ?? true);
+  const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false);
+  const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function toggleCert(cert: string) {
-    setCertifications((prev) => (prev.includes(cert) ? prev.filter((c) => c !== cert) : [...prev, cert]));
-  }
+  useEffect(() => {
+    if (!imageFile) { setPreview(""); return; }
+    const url = URL.createObjectURL(imageFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    try {
+    let nextImages = images;
+    if (imageFile) {
+      const url = uploadedUrl ?? await uploadProductImage(imageFile);
+      setUploadedUrl(url);
+      nextImages = [url, ...images.slice(1)];
+    }
     const res = await onSubmit({
       categoryId,
       name: name.trim(),
@@ -62,18 +74,23 @@ export function EcomProductForm({ initial, categories, onSubmit, onClose }: Ecom
       description: initial?.description ?? "",
       uses: uses.trim(),
       usageGuide: usageGuide.trim(),
-      certifications,
-      images: initial?.images ?? [],
+      certifications: initial?.certifications ?? [],
+      images: nextImages,
       isCombo,
-      defaultBatchCode: defaultBatchCode.trim(),
+      defaultBatchCode: initial?.defaultBatchCode ?? "",
       seoTitle: seoTitle.trim(),
       seoDesc: seoDesc.trim(),
       sortOrder: Number(sortOrder) || 0,
       isPublished,
+      isFeatured,
     });
-    setSubmitting(false);
     if (res.ok) onClose();
     else setError(res.error);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -109,6 +126,28 @@ export function EcomProductForm({ initial, categories, onSubmit, onClose }: Ecom
           }}
         />
         <TextField label="Mô tả ngắn" value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} />
+        <div className="space-y-2 text-sm">
+          <label htmlFor="product-image" className="block font-medium text-slate-700">Ảnh sản phẩm</label>
+          {(preview || images[0]) && <img src={preview || resolveMediaUrl(images[0])} alt="Ảnh sản phẩm xem trước" className="size-28 rounded-lg border border-slate-200 object-cover" />}
+          <div className="flex flex-wrap items-center gap-3"><label htmlFor="product-image" className="cursor-pointer rounded-lg bg-cream-deep px-3 py-2 text-sm font-semibold text-forest-dark hover:bg-copper/25">Chọn ảnh</label><span className="min-w-0 break-all text-xs text-slate-600">{imageFile?.name ?? "Chưa chọn ảnh mới"}</span></div>
+          <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={submitting} className="sr-only" onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+              setError("Chọn ảnh JPG, PNG hoặc WebP không quá 5 MB.");
+              setImageFile(null); setUploadedUrl(null);
+              event.currentTarget.value = "";
+              return;
+            }
+            setError(null); setImageFile(file); setUploadedUrl(null);
+          }} />
+          <p className="text-xs text-slate-600">JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh được lưu khi bạn lưu sản phẩm.</p>
+          {(images.length > 0 || imageFile) && <button type="button" disabled={submitting} onClick={() => { setImages([]); setImageFile(null); setUploadedUrl(null); const input = document.getElementById("product-image") as HTMLInputElement | null; if (input) input.value = ""; }} className="text-xs font-semibold text-mushroom underline">Bỏ ảnh sản phẩm</button>}
+        </div>
+        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-copper/25 bg-cream/50 px-3 py-3 text-sm">
+          <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="mt-0.5" />
+          <span><span className="block font-semibold text-forest-dark">Hiển thị ở trang chủ</span><span className="mt-0.5 block text-xs text-slate-600">Sản phẩm sẽ xuất hiện ở mục Sản phẩm nổi bật khi đang mở bán.</span></span>
+        </label>
         <TextField label="Công dụng chính (để lọc)" value={uses} onChange={(e) => setUses(e.target.value)} />
         <label className="block text-sm">
           <span className="mb-1.5 block font-medium text-slate-700">Hướng dẫn sử dụng / pha trà</span>
@@ -119,38 +158,15 @@ export function EcomProductForm({ initial, categories, onSubmit, onClose }: Ecom
             onChange={(e) => setUsageGuide(e.target.value)}
           />
         </label>
-        <div className="text-sm">
-          <span className="mb-1.5 block font-medium text-slate-700">Chứng nhận</span>
-          <div className="flex flex-wrap gap-2">
-            {PRESET_CERTS.map((cert) => (
-              <label key={cert} className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs">
-                <input
-                  type="checkbox"
-                  checked={certifications.includes(cert)}
-                  onChange={() => toggleCert(cert)}
-                />
-                <span>{cert}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <TextField
-            label="Mã lô mặc định"
-            placeholder="VCD-2026-012"
-            value={defaultBatchCode}
-            onChange={(e) => setDefaultBatchCode(e.target.value)}
-          />
           <TextField
             label="Thứ tự hiển thị"
             type="number"
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
           />
-        </div>
         <TextField label="SEO Title" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} />
         <TextField label="SEO Description" value={seoDesc} onChange={(e) => setSeoDesc(e.target.value)} />
-        <div className="flex items-center gap-5 pt-1 text-sm">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1 text-sm">
           <label className="inline-flex cursor-pointer items-center gap-2">
             <input type="checkbox" checked={isCombo} onChange={(e) => setIsCombo(e.target.checked)} />
             <span>Là gói Combo</span>
@@ -160,6 +176,7 @@ export function EcomProductForm({ initial, categories, onSubmit, onClose }: Ecom
             <span>Đang mở bán</span>
           </label>
         </div>
+        {isFeatured && !isPublished && <p className="text-xs text-slate-600">Sản phẩm chỉ hiện trên trang chủ khi được mở bán.</p>}
         {error && <Alert message={error} />}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="secondary" onClick={onClose} disabled={submitting}>

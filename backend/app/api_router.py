@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from app.modules.auth.router import router as auth_router
 from app.modules.batches.router import router as batches_router
+from app.modules.contact.router import router as contact_router
 from app.modules.ecom_catalog.router import router as ecom_catalog_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.iot_bridge.router import router as iot_bridge_router
@@ -14,6 +15,7 @@ from app.modules.warehouses.router import router as warehouses_router
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth_router)
 api_router.include_router(batches_router)
+api_router.include_router(contact_router)
 api_router.include_router(ecom_catalog_router)
 api_router.include_router(inventory_router)
 api_router.include_router(iot_bridge_router)

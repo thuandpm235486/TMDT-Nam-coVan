@@ -76,6 +76,7 @@ function toEcomProduct(d: EcomProductDto): EcomProduct {
     seoDesc: d.seo_desc ?? "",
     sortOrder: d.sort_order,
     isPublished: d.is_published,
+    isFeatured: d.is_featured,
     variants: (d.variants ?? []).map(toVariant),
     comboItems: (d.combo_items ?? []).map(toComboItem),
   };
@@ -97,6 +98,7 @@ const ecomProductBody = (i: EcomProductInput) => ({
   seo_desc: i.seoDesc || null,
   sort_order: i.sortOrder,
   is_published: i.isPublished,
+  is_featured: i.isFeatured,
 });
 
 const variantBody = (i: VariantInput) => ({

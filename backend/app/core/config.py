@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     access_token_minutes: int
     refresh_token_days: int
     cookie_secure: bool
+    refresh_cookie_name: str = "refresh_token"
     cors_origins: Annotated[list[str], NoDecode]
     first_admin_email: str
     first_admin_password: str = Field(min_length=8)

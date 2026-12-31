@@ -1,15 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const REFRESH_COOKIE = "refresh_token";
+const REFRESH_COOKIE = process.env.REFRESH_COOKIE_NAME || "refresh_token";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSessionCookie = Boolean(request.cookies.get(REFRESH_COOKIE)?.value);
 
   if (pathname.startsWith("/admin-login")) {
-    if (hasSessionCookie) {
-      return NextResponse.redirect(new URL("/admin/dashboard", request.url));
-    }
     return NextResponse.next();
   }
 

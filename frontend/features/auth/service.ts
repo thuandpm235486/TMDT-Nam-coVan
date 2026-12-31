@@ -1,4 +1,4 @@
-import { apiRequest, getAccessToken, refreshAccessToken, setAccessToken } from "@/shared/http";
+import { apiRequest, currentSessionScope, getAccessToken, refreshAccessToken, setAccessToken, type SessionScope } from "@/shared/http";
 import type {
   LoginInput,
   LoginResult,
@@ -9,7 +9,7 @@ import type {
   UserDto,
 } from "./types";
 
-let cachedUser: SessionUser | null = null;
+const cachedUsers: Record<"admin" | "store", SessionUser | null> = { admin: null, store: null };
 
 function toSessionUser(dto: UserDto): SessionUser {
   return {
@@ -25,24 +25,26 @@ function toSessionUser(dto: UserDto): SessionUser {
 }
 
 export async function login(input: LoginInput): Promise<LoginResult> {
-  const token = await apiRequest<TokenDto>("POST", "/auth/login", input);
+  const scope = currentSessionScope();
+  const token = await apiRequest<TokenDto>("POST", "/auth/login", input, scope);
   if (token.mfa_required && token.mfa_token) {
     return { mfaRequired: true, mfaToken: token.mfa_token };
   }
-  setAccessToken(token.access_token);
-  cachedUser = null;
-  await fetchMe().catch(() => undefined);
+  setAccessToken(token.access_token, scope);
+  cachedUsers[scope] = null;
+  await fetchMe(scope).catch(() => undefined);
   return { mfaRequired: false, mfaToken: null };
 }
 
 export async function verifyMfaLogin(mfaToken: string, code: string): Promise<void> {
+  const scope = currentSessionScope();
   const token = await apiRequest<TokenDto>("POST", "/auth/mfa/verify-login", {
     mfa_token: mfaToken,
     code,
-  });
-  setAccessToken(token.access_token);
-  cachedUser = null;
-  await fetchMe().catch(() => undefined);
+  }, scope);
+  setAccessToken(token.access_token, scope);
+  cachedUsers[scope] = null;
+  await fetchMe(scope).catch(() => undefined);
 }
 
 export async function setupMfa(): Promise<MfaSetupInfo> {
@@ -51,49 +53,53 @@ export async function setupMfa(): Promise<MfaSetupInfo> {
 }
 
 export async function enableMfa(code: string): Promise<SessionUser> {
-  const user = toSessionUser(await apiRequest<UserDto>("POST", "/auth/mfa/enable", { code }));
-  cachedUser = user;
+  const scope = currentSessionScope();
+  const user = toSessionUser(await apiRequest<UserDto>("POST", "/auth/mfa/enable", { code }, scope));
+  cachedUsers[scope] = user;
   return user;
 }
 
 export async function disableMfa(password: string, code: string): Promise<SessionUser> {
+  const scope = currentSessionScope();
   const user = toSessionUser(
-    await apiRequest<UserDto>("POST", "/auth/mfa/disable", { password, code }),
+    await apiRequest<UserDto>("POST", "/auth/mfa/disable", { password, code }, scope),
   );
-  cachedUser = user;
+  cachedUsers[scope] = user;
   return user;
 }
 
-export async function fetchMe(): Promise<SessionUser> {
-  const user = toSessionUser(await apiRequest<UserDto>("GET", "/auth/me"));
-  cachedUser = user;
+export async function fetchMe(scope: SessionScope = currentSessionScope()): Promise<SessionUser> {
+  const user = toSessionUser(await apiRequest<UserDto>("GET", "/auth/me", undefined, scope));
+  cachedUsers[scope] = user;
   return user;
 }
 
 /** Khôi phục phiên: ưu tiên cache/accessToken đang có, chỉ gọi /auth/refresh khi cần. */
 export async function restoreSession(): Promise<SessionUser | null> {
-  if (cachedUser && getAccessToken()) {
-    return cachedUser;
+  const scope = currentSessionScope();
+  if (cachedUsers[scope] && getAccessToken(scope)) {
+    return cachedUsers[scope];
   }
-  if (getAccessToken()) {
+  if (getAccessToken(scope)) {
     try {
-      return await fetchMe();
+      return await fetchMe(scope);
     } catch {
-      cachedUser = null;
+      cachedUsers[scope] = null;
     }
   }
-  if (!(await refreshAccessToken())) {
-    cachedUser = null;
+  if (!(await refreshAccessToken(scope))) {
+    cachedUsers[scope] = null;
     return null;
   }
-  return fetchMe();
+  return fetchMe(scope);
 }
 
 export async function logout(): Promise<void> {
+  const scope = currentSessionScope();
   try {
-    await apiRequest<void>("POST", "/auth/logout");
+    await apiRequest<void>("POST", "/auth/logout", undefined, scope);
   } finally {
-    setAccessToken(null);
-    cachedUser = null;
+    setAccessToken(null, scope);
+    cachedUsers[scope] = null;
   }
 }

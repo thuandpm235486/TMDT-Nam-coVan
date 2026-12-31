@@ -14,7 +14,7 @@ import {
   listOrders,
   shipOrder,
 } from "../service";
-import type { ActionResult, Order, OrderCreateInput, OrderProductOption, OrderProductPrice } from "../types";
+import type { ActionResult, Order, OrderCreateInput, OrderProductOption, OrderProductPrice, ShippingCarrier } from "../types";
 
 export function useOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -84,8 +84,8 @@ export function useOrders() {
         success: "Đã xác nhận đơn hàng & giữ chỗ kho (FEFO)",
         error: "Xác nhận đơn hàng thất bại",
       }),
-    ship: (id: number) =>
-      run(() => shipOrder(id), {
+    ship: (id: number, carrier: ShippingCarrier) =>
+      run(() => shipOrder(id, carrier), {
         success: "Đã xuất kho giao hàng (FEFO)",
         error: "Xuất kho giao hàng thất bại",
       }),

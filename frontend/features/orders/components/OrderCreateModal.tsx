@@ -18,6 +18,7 @@ import type {
 export interface OrderCreateModalProps {
   products: readonly OrderProductOption[];
   priceMap: Readonly<Record<number, OrderProductPrice>>;
+  canSetPrice: boolean;
   onSubmit: (input: OrderCreateInput) => Promise<ActionResult>;
   onClose: () => void;
 }
@@ -54,7 +55,7 @@ function resolveP1Price(
   return String(info.retailPrice);
 }
 
-export function OrderCreateModal({ products, priceMap, onSubmit, onClose }: OrderCreateModalProps) {
+export function OrderCreateModal({ products, priceMap, canSetPrice, onSubmit, onClose }: OrderCreateModalProps) {
   const initialProductId = products[0] ? String(products[0].id) : "";
   const [orderType, setOrderType] = useState<OrderType>("b2c");
   const [customerName, setCustomerName] = useState("");
@@ -181,7 +182,7 @@ export function OrderCreateModal({ products, priceMap, onSubmit, onClose }: Orde
             value={orderType}
             options={[
               { value: "b2c", label: "B2C (Khách lẻ)" },
-              { value: "b2b", label: "B2B (Khách sỉ)" },
+              ...(canSetPrice ? [{ value: "b2b", label: "B2B (Khách sỉ)" }] : []),
             ]}
             onChange={(e) => {
               const nextType = e.target.value as OrderType;
@@ -298,6 +299,8 @@ export function OrderCreateModal({ products, priceMap, onSubmit, onClose }: Orde
                       type="number"
                       min="0"
                       step="1000"
+                      readOnly={!canSetPrice}
+                      aria-label={canSetPrice ? "Đơn giá" : "Đơn giá niêm yết"}
                       value={item.unitPrice}
                       onChange={(e) => updateItem(idx, { unitPrice: e.target.value })}
                       className={`mt-1 h-9 w-full rounded-lg border px-2 text-sm focus:outline-none ${

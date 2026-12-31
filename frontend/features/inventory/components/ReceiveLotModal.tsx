@@ -18,7 +18,6 @@ type FieldErrors = Partial<
   Record<
     | "productId"
     | "warehouseId"
-    | "productionBatchId"
     | "quantity"
     | "receivedDate"
     | "mfgDate"
@@ -45,13 +44,9 @@ function todayIso(): string {
 }
 
 export function ReceiveLotModal({ options, onSubmit, onClose }: ReceiveLotModalProps) {
-  const [sourceType, setSourceType] = useState<"purchase" | "batch">("purchase");
   const [productId, setProductId] = useState(options.products[0] ? String(options.products[0].id) : "");
   const [warehouseId, setWarehouseId] = useState(options.warehouses[0] ? String(options.warehouses[0].id) : "");
   const [binId, setBinId] = useState("");
-  const [productionBatchId, setProductionBatchId] = useState(
-    options.batches[0] ? String(options.batches[0].id) : "",
-  );
   const [lotCode, setLotCode] = useState("");
   const [quantity, setQuantity] = useState("");
   const [receivedDate, setReceivedDate] = useState(todayIso);
@@ -95,22 +90,11 @@ export function ReceiveLotModal({ options, onSubmit, onClose }: ReceiveLotModalP
       .map((b) => ({ value: String(b.id), label: b.code })),
   ];
 
-  const batchOptions: SelectOption[] =
-    options.batches.length > 0
-      ? options.batches.map((b) => ({
-          value: String(b.id),
-          label: `${b.batchCode} · ${b.formulaName}`,
-        }))
-      : [{ value: "", label: "-- Chưa có lô hoàn thành chặng 6 --" }];
-
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const nextErrors: FieldErrors = {};
     if (!productId) nextErrors.productId = "Vui lòng chọn hàng hóa";
     if (!warehouseId) nextErrors.warehouseId = "Vui lòng chọn kho nhập";
-    if (sourceType === "batch" && !productionBatchId) {
-      nextErrors.productionBatchId = "Chưa có lô sản xuất hoàn thành chặng 6";
-    }
     const qty = Number(quantity);
     if (!quantity.trim() || !Number.isFinite(qty) || qty <= 0) {
       nextErrors.quantity = "Số lượng nhập phải lớn hơn 0";
@@ -152,13 +136,13 @@ export function ReceiveLotModal({ options, onSubmit, onClose }: ReceiveLotModalP
       productId: Number(productId),
       warehouseId: Number(warehouseId),
       binId: binId ? Number(binId) : null,
-      productionBatchId: sourceType === "batch" && productionBatchId ? Number(productionBatchId) : null,
+      productionBatchId: null,
       lotCode: lotCode.trim() || null,
       quantity: qty,
       receivedDate,
       mfgDate: mfgDate || null,
       expiryDate: expiryDate || null,
-      supplierName: sourceType === "purchase" && supplierName.trim() ? supplierName.trim() : null,
+      supplierName: supplierName.trim() || null,
       note: note.trim() || null,
     });
     setSaving(false);
@@ -168,56 +152,7 @@ export function ReceiveLotModal({ options, onSubmit, onClose }: ReceiveLotModalP
   return (
     <Modal title="Nhập kho theo lô" onClose={onClose} className="max-w-2xl">
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setSourceType("purchase");
-              setFieldErrors((prev) => ({ ...prev, productionBatchId: undefined }));
-            }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              sourceType === "purchase"
-                ? "bg-brand text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Nhập nguyên liệu / vật tư (NCC)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSourceType("batch");
-              const firstFg = options.products.find((p) => p.productType === "finished_good");
-              if (firstFg) setProductId(String(firstFg.id));
-              const coldWh = options.warehouses.find((w) => w.kind === "finished_goods_cold");
-              if (coldWh) {
-                setWarehouseId(String(coldWh.id));
-                setBinId("");
-              }
-            }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              sourceType === "batch"
-                ? "bg-brand text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Nhập thành phẩm từ Lô sản xuất
-          </button>
-        </div>
-
-        {sourceType === "batch" && (
-          <SelectField
-            label="Lô sản xuất (đã xong Sấy lạnh & Đóng gói)"
-            required
-            options={batchOptions}
-            value={productionBatchId}
-            error={fieldErrors.productionBatchId}
-            onChange={(e) => {
-              setProductionBatchId(e.target.value);
-              setFieldErrors((prev) => ({ ...prev, productionBatchId: undefined }));
-            }}
-          />
-        )}
+        <p className="text-sm leading-relaxed text-slate-600">Chọn hàng hóa, số lượng và vị trí để ghi nhận hàng mới vào kho.</p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectField
@@ -324,22 +259,16 @@ export function ReceiveLotModal({ options, onSubmit, onClose }: ReceiveLotModalP
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             label="Mã lô kho (tùy chọn)"
-            placeholder={
-              sourceType === "batch"
-                ? "Bỏ trống sẽ tự gắn theo mã VCD-YYYY-NNN"
-                : "Bỏ trống sẽ tự sinh LOT-YYYYMMDD-NNN"
-            }
+            placeholder="Bỏ trống để hệ thống tự tạo mã lô"
             value={lotCode}
             onChange={(e) => setLotCode(e.target.value)}
           />
-          {sourceType === "purchase" && (
             <TextField
-              label="Nhà cung cấp"
-              placeholder="Tên NCC / nguồn nhập..."
+              label="Nhà cung cấp (không bắt buộc)"
+              placeholder="Tên nhà cung cấp hoặc nguồn hàng"
               value={supplierName}
               onChange={(e) => setSupplierName(e.target.value)}
             />
-          )}
         </div>
 
         <TextField

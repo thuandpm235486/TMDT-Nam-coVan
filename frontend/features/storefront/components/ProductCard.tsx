@@ -2,8 +2,9 @@
 
 import { Check, ShieldCheck, ShoppingBag, Zap } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
-import { useStoreCart } from "../hooks/useStoreCart";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { beginDirectCheckout, useStoreCart } from "../hooks/useStoreCart";
 import { resolveProductImage } from "../productImage";
 import type { StoreProduct } from "../types";
 
@@ -15,6 +16,7 @@ export interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useStoreCart();
+  const router = useRouter();
   const [justAdded, setJustAdded] = useState(false);
 
   const firstVariant = product.variants[0];
@@ -23,9 +25,7 @@ export function ProductCard({ product }: ProductCardProps) {
     : null;
   const imgSrc = resolveProductImage(product);
 
-  function handleQuickAdd(e: MouseEvent<HTMLButtonElement>) {
-    e.preventDefault();
-    e.stopPropagation();
+  function handleQuickAdd() {
     if (!firstVariant) return;
     addItem(product, firstVariant, 1);
     setJustAdded(true);
@@ -33,37 +33,38 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link
-      href={`/shop/products/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#9E3F35]/40 hover:shadow-lg"
+    <article
+      className="group flex flex-col overflow-hidden rounded-2xl border border-copper/25 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-mushroom/40 hover:shadow-lg"
     >
-      <div className="relative h-64 overflow-hidden bg-cream-deep sm:h-72">
+      <div className="relative aspect-square overflow-hidden bg-cream-deep">
+        <Link href={`/shop/products/${product.slug}`} aria-label={`Xem chi tiết ${product.name}`} className="block h-full w-full">
         <img
           src={imgSrc}
           alt={product.name}
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
+        </Link>
         {product.certifications[0] && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-cream/95 px-2.5 py-1 text-[11px] font-medium text-stone-800 backdrop-blur-sm">
             <ShieldCheck className="h-3 w-3 text-mushroom" /> {product.certifications[0]}
           </span>
         )}
         {product.isCombo && (
-          <span className="absolute right-3 top-3 rounded-full bg-[#9E3F35] px-2.5 py-1 text-[11px] font-medium text-white">
+          <span className="absolute right-3 top-3 rounded-full bg-forest-dark px-2.5 py-1 text-[11px] font-medium text-copper-light">
             Combo
           </span>
         )}
 
         {/* Thanh nổi Mua ngay / Thêm vào giỏ — chỉ hiện khi rê chuột vào sản phẩm */}
-        <div className="absolute inset-x-3 bottom-3 flex translate-y-3 items-center gap-2 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-          <span className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#9E3F35] px-3 py-2 text-xs font-semibold text-white shadow-md">
+        <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 transition-all duration-300 ease-out sm:translate-y-3 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+          {firstVariant && <button type="button" onClick={() => { beginDirectCheckout(product, firstVariant); router.push("/thanh-toan"); }} aria-label={`Mua ngay ${product.name}, ${firstVariant.packLabel}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-mushroom px-3 py-2 text-xs font-semibold text-white shadow-md hover:bg-forest-dark">
             <Zap className="h-3.5 w-3.5" /> Mua ngay
-          </span>
+          </button>}
           {firstVariant && (
             <button
               type="button"
               onClick={handleQuickAdd}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-stone-900 shadow-lg backdrop-blur-sm transition-colors hover:bg-amber-50 hover:text-mushroom"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-stone-900 shadow-lg backdrop-blur-sm transition-colors hover:bg-amber-50 hover:text-mushroom"
             >
               {justAdded ? (
                 <>
@@ -81,8 +82,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col justify-between p-5">
         <div className="space-y-1.5">
-          <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug text-stone-900 [text-wrap:balance] group-hover:text-[#9E3F35]">
-            {product.name}
+          <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug text-forest-dark [text-wrap:balance] group-hover:text-mushroom">
+            <Link href={`/shop/products/${product.slug}`}>{product.name}</Link>
           </h3>
           {product.shortDesc && (
             <p className="line-clamp-2 text-sm leading-relaxed text-stone-600 [text-wrap:pretty]">{product.shortDesc}</p>
@@ -93,7 +94,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <div>
             {minPrice !== null ? (
               <div className="flex items-baseline gap-2 tabular-nums">
-                <span className="text-lg font-bold text-[#9E3F35]">{formatVnd(minPrice)}</span>
+                <span className="text-lg font-bold text-mushroom">{formatVnd(minPrice)}</span>
                 {firstVariant?.compareAtPrice && (
                   <span className="text-xs text-stone-600 line-through">
                     {formatVnd(firstVariant.compareAtPrice)}
@@ -109,6 +110,6 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

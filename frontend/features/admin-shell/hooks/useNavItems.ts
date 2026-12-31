@@ -7,7 +7,7 @@ import type { NavItem } from "../types";
 /** Lọc menu theo quyền của người dùng. */
 export function useNavItems(permissions: readonly string[]): NavItem[] {
   return useMemo(
-    () => NAV_ITEMS.filter((i) => i.requiredPermission === null || permissions.includes(i.requiredPermission)),
+    () => NAV_ITEMS.filter((i) => !i.hidden && (i.requiredPermission === null || permissions.includes(i.requiredPermission))),
     [permissions],
   );
 }

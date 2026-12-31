@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, ClipboardList, MoreHorizontal, Package, Plus, Search, Truck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
@@ -21,6 +21,9 @@ import { OrderDetailModal } from "./OrderDetailModal";
 export interface OrdersViewProps {
   canCreate: boolean;
   canUpdate: boolean;
+  canShip: boolean;
+  canCancel: boolean;
+  canSetPrice: boolean;
   canDelete: boolean;
 }
 
@@ -31,7 +34,7 @@ function statusVariant(status: OrderStatus): "default" | "brand" | "success" | "
   return "default";
 }
 
-export function OrdersView({ canCreate, canUpdate, canDelete }: OrdersViewProps) {
+export function OrdersView({ canCreate, canUpdate, canShip, canCancel, canSetPrice, canDelete }: OrdersViewProps) {
   const { orders, products, priceMap, loading, error, create, confirm, ship, complete, cancel, remove } =
     useOrders();
   const [statusFilter, setStatusFilter] = useState("");
@@ -40,6 +43,17 @@ export function OrdersView({ canCreate, canUpdate, canDelete }: OrdersViewProps)
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<Order | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("status");
+    if (status && ["pending", "confirmed", "shipping", "completed", "cancelled"].includes(status)) {
+      setStatusFilter(status);
+    }
+    const id = Number(params.get("order"));
+    if (Number.isSafeInteger(id) && id > 0) setSelectedId(id);
+    if (canCreate && params.get("create") === "1") setCreateOpen(true);
+  }, [canCreate]);
 
   const selectedOrder = useMemo(
     () => orders.find((o) => o.id === selectedId) ?? null,
@@ -167,7 +181,7 @@ export function OrdersView({ canCreate, canUpdate, canDelete }: OrdersViewProps)
                   <th className="px-5 py-3">Mã đơn</th>
                   <th className="px-4 py-3">Khách hàng</th>
                   <th className="px-4 py-3">Loại</th>
-                  <th className="px-4 py-3">Tổng tiền</th>
+                  <th className="px-4 py-3">Tiền sản phẩm</th>
                   <th className="px-4 py-3">Trạng thái</th>
                   <th className="px-5 py-3 text-right">Thao tác</th>
                 </tr>
@@ -229,8 +243,9 @@ export function OrdersView({ canCreate, canUpdate, canDelete }: OrdersViewProps)
 
       {createOpen && (
         <OrderCreateModal
-          products={products}
+          products={canSetPrice ? products : products.filter((product) => priceMap[product.id] !== undefined)}
           priceMap={priceMap}
+          canSetPrice={canSetPrice}
           onSubmit={create}
           onClose={() => setCreateOpen(false)}
         />
@@ -240,6 +255,8 @@ export function OrdersView({ canCreate, canUpdate, canDelete }: OrdersViewProps)
         <OrderDetailModal
           order={selectedOrder}
           canUpdate={canUpdate}
+          canShip={canShip}
+          canCancel={canCancel}
           onConfirm={confirm}
           onShip={ship}
           onComplete={complete}

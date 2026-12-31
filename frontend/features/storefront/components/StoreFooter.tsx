@@ -1,6 +1,15 @@
-import { ShieldCheck } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import Link from "next/link";
+import { storeChannels } from "../channels";
+import { storeNavigation } from "../navigation";
+import { MessageCircle } from "lucide-react";
+import { siFacebook, siShopee, siTiktok } from "simple-icons";
+
+const socialChannels = [
+  { label: "Shopee", href: storeChannels.shopee, icon: siShopee },
+  { label: "Facebook", href: storeChannels.facebook, icon: siFacebook },
+  { label: "TikTok", href: storeChannels.tiktok, icon: siTiktok },
+];
 
 export interface StoreFooterProps {
   noMarginTop?: boolean;
@@ -9,50 +18,61 @@ export interface StoreFooterProps {
 export function StoreFooter({ noMarginTop = false }: StoreFooterProps) {
   return (
     <footer
-      className={`relative overflow-hidden bg-[#3B100C] text-amber-50 ${
+      className={`relative overflow-hidden bg-forest-dark text-amber-50 ${
         noMarginTop ? "mt-0 border-t border-amber-200/15" : "mt-20"
       }`}
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-cover bg-[center_85%]"
-        style={{ backgroundImage: "url('/images/prod-say-lanh.jpg')" }}
-      />
-      <div aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: "rgba(59, 16, 12, 0.76)" }} />
-
-      <div className="relative z-10 mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6">
-        <div className="space-y-3">
-          <div className="inline-flex flex-col items-center text-center">
-            <BrandLogo className="h-20 w-auto" darkText={false} />
-            <div className="mt-1 font-sans text-[11px] font-normal text-amber-200">mocchithao.com</div>
-          </div>
-          <p className="text-xs leading-relaxed text-amber-100">
-            Linh chi tự nhiên — Nền tảng Thương mại Dược liệu Nấm Vân Chi Đỏ (<em>Pycnoporus sanguineus</em>) minh bạch dữ liệu IoT SCADA &amp; chuẩn truy xuất Quốc gia.
+      <div className="mx-auto grid max-w-7xl gap-9 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.2fr_1fr_1fr] lg:gap-16 lg:py-12">
+        <div>
+          <Link href="/" aria-label="Mộc Chi Thảo - Trang chủ" className="inline-block rounded-lg">
+            <BrandLogo className="size-24" />
+          </Link>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed text-amber-100">
+            Nấm linh chi đỏ nguyên tai, nấm thái lát, trà túi lọc và hộp quà Mộc Chi Thảo.
           </p>
-        </div>
-
-        <div className="space-y-2.5 text-xs">
-          <p className="font-sans text-sm font-bold uppercase tracking-wide text-white">Danh mục dược liệu</p>
-          <ul className="space-y-1.5 text-amber-100">
-            <li><Link href="/shop?category=SAY-LANH#catalog-section" className="hover:text-white">Nấm Vân Chi Đỏ Sấy Lạnh</Link></li>
-            <li><Link href="/shop?category=TRA-THAO-DUOC#catalog-section" className="hover:text-white">Trà Túi Lọc Thảo Dược</Link></li>
-            <li><Link href="/shop?category=CAO-VIEN#catalog-section" className="hover:text-white">Cao Chiết &amp; Viên Nang</Link></li>
-            <li><Link href="/shop?category=COMBO#catalog-section" className="hover:text-white">Combo Quà Tặng Sức Khỏe</Link></li>
+          <ul aria-label="Kênh chính thức" className="mt-4 flex flex-wrap gap-3 text-copper-light">
+            {socialChannels.map(({ label, href, icon }) => (
+              <li key={label}>
+                <a href={href} aria-label={label} title={label} className="flex size-11 items-center justify-center rounded-full border border-copper-light/50 transition-colors hover:border-cream hover:bg-cream hover:text-forest-dark">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-current"><path d={icon.path} /></svg>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
 
-        <div className="space-y-2.5 text-xs">
-          <p className="font-sans text-sm font-bold uppercase tracking-wide text-white">Chuẩn chất lượng</p>
-          <div className="flex items-start gap-2 text-amber-100">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-            <span>GACP-WHO · Kiểm nghiệm Viện Pasteur · TCVN 12850 / 13274 / GS1 Việt Nam</span>
-          </div>
+        <nav aria-label="Liên kết chân trang" className="space-y-3 text-sm">
+          <p className="font-serif text-lg font-semibold text-cream">Khám phá</p>
+          <ul className="space-y-2.5 text-amber-100">
+            {storeNavigation.map(({ href, label }) => (
+              <li key={href}><Link href={href} className="inline-block py-0.5 hover:text-white hover:underline">{label}</Link></li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="space-y-3 text-sm">
+          <p className="font-serif text-lg font-semibold text-cream">Sản phẩm &amp; chính sách</p>
+          <ul className="space-y-2.5 text-amber-100">
+            <li><Link href="/shop?category=MCT-NAM-KHO#catalog-section" className="hover:text-white hover:underline">Nấm khô</Link></li>
+            <li><Link href="/shop?category=MCT-TRA-THAO-MOC#catalog-section" className="hover:text-white hover:underline">Trà thảo mộc</Link></li>
+            <li><Link href="/shop?category=MCT-QUA-BIEU#catalog-section" className="hover:text-white hover:underline">Quà biếu</Link></li>
+          </ul>
+          <ul className="space-y-2.5 border-t border-white/15 pt-3 text-amber-100">
+            <li><Link href="/chinh-sach/giao-hang" className="hover:underline">Giao hàng</Link></li>
+            <li><Link href="/chinh-sach/doi-tra" className="hover:underline">Đổi trả và hoàn tiền</Link></li>
+            <li><Link href="/chinh-sach/bao-mat" className="hover:underline">Bảo mật thông tin</Link></li>
+            <li><Link href="/chinh-sach/dieu-khoan" className="hover:underline">Điều khoản mua hàng</Link></li>
+          </ul>
         </div>
+
       </div>
 
-      <div className="relative z-10 border-t border-white/15 bg-[#2A0A07] py-4 text-center text-xs text-amber-100">
-        © 2026 Mộc Chi Thảo (mocchithao.com) — Linh chi tự nhiên · Nấm Vân Chi Đỏ
+      <div className="relative z-10 border-t border-white/15 bg-forest-dark px-4 py-4 text-center text-xs text-amber-100">
+        © 2026 Mộc Chi Thảo (mocchithao.com)
       </div>
+      <a href={storeChannels.facebook} aria-label="Liên hệ qua trang Facebook Mộc Chi Thảo" className="fixed bottom-4 right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-forest-dark px-4 text-sm font-semibold text-cream shadow-lg ring-1 ring-copper-light hover:bg-forest">
+        <MessageCircle aria-hidden="true" className="size-5" /> Liên hệ Facebook
+      </a>
     </footer>
   );
 }

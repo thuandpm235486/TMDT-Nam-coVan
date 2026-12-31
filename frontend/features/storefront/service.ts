@@ -1,4 +1,4 @@
-import { apiRequest } from "@/shared/http";
+import { apiRequest, resolveMediaUrl } from "@/shared/http";
 import type {
   BatchIotSummary,
   BatchIotSummaryDto,
@@ -97,12 +97,13 @@ function toProduct(d: StoreProductDto): StoreProduct {
     uses: d.uses ?? "",
     usageGuide: d.usage_guide ?? "",
     certifications: d.certifications ?? [],
-    images: d.images ?? [],
+    images: (d.images ?? []).map(resolveMediaUrl),
     isCombo: d.is_combo,
     defaultBatchCode: d.default_batch_code ?? "",
     seoTitle: d.seo_title ?? "",
     seoDesc: d.seo_desc ?? "",
     sortOrder: d.sort_order,
+    isFeatured: d.is_featured,
     variants: (d.variants ?? []).map(toVariant),
     comboItems: (d.combo_items ?? []).map(toComboItem),
     traceability: toTraceability(d.traceability),

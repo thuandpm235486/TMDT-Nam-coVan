@@ -1,4 +1,6 @@
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1")
+  .replace(/\/+$/, "")
+  .replace(/\/api\/v1$/, "") + "/api/v1";
 
 // Access token giu trong bo nho (khong luu localStorage). Refresh token nam trong cookie HttpOnly.
 let accessToken: string | null = null;
@@ -9,7 +11,7 @@ async function raw(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  return fetch(`${API}/api/v1${path}`, { ...init, headers, credentials: "include" });
+  return fetch(`${API}${path}`, { ...init, headers, credentials: "include" });
 }
 
 export async function login(email: string, password: string): Promise<void> {

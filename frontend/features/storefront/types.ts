@@ -58,6 +58,7 @@ export interface StoreProductDto {
   seo_desc: string | null;
   sort_order: number;
   is_published: boolean;
+  is_featured: boolean;
   variants: StoreVariantDto[];
   combo_items: StoreComboItemDto[];
   traceability?: StoreTraceabilityDto | null;
@@ -189,6 +190,7 @@ export interface StoreProduct {
   seoTitle: string;
   seoDesc: string;
   sortOrder: number;
+  isFeatured: boolean;
   variants: StoreVariant[];
   comboItems: StoreComboItem[];
   traceability: StoreTraceability | null;

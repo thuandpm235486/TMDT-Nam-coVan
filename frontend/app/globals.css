@@ -12,6 +12,16 @@
     font-family: Tahoma, Geneva, sans-serif;
   }
 
+  :focus-visible {
+    outline: 3px solid #a46b32;
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: #fff;
+    background: #8b261d;
+  }
+
   h1,
   h2 {
     text-transform: uppercase;
@@ -71,6 +81,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-float-3d,
   .animate-ken-burns,
   .animate-hero-in {

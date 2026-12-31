@@ -41,6 +41,6 @@ async def create_user(db: AsyncSession, actor: User, body: UserCreate, ip: str |
 async def get_permission_codes(db: AsyncSession, user: User) -> list[str]:
     """Danh sách quyền dạng "warehouse:view". Super Admin luôn có tất cả."""
     if user.role.code == "super_admin":
-        return [f"{m}:{a}" for m in MODULES for a in ACTIONS]
+        return [f"{m}:{a}" for m in MODULES for a in ACTIONS] + ["orders:ship", "orders:cancel"]
     rows = (await db.scalars(select(RolePermission).where(RolePermission.role_id == user.role_id))).all()
     return sorted(f"{r.module}:{r.action}" for r in rows)

@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, LogOut, ShieldCheck, Sprout, User } from "lucide-react";
+import { ChevronDown, LogOut, Menu, ShieldCheck, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/shared/ui/Badge";
+import { BrandLogo } from "@/features/storefront/components/BrandLogo";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -86,34 +87,37 @@ export function AdminShell({
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
   const items = useNavItems(permissions);
   const crumbs = getBreadcrumbs(pathname);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
-      <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+      {menuOpen && <button type="button" aria-label="Đóng menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-black/40 md:hidden" />}
+      <aside id="admin-navigation" className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform md:visible md:static md:h-screen md:shrink-0 md:translate-x-0 ${menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
         <div className="flex h-14 items-center gap-2.5 border-b border-slate-200 px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
-            <Sprout className="h-4 w-4" />
-          </div>
+          <BrandLogo className="size-10" />
           <div className="leading-tight">
-            <div className="text-sm font-semibold text-slate-900">Mekong Green AI</div>
-            <div className="text-[11px] text-slate-500">Hệ thống ERP / WMS</div>
+            <div className="text-sm font-semibold text-slate-900">Mộc Chi Thảo</div>
+            <div className="text-[11px] text-slate-500">Quản lý cửa hàng</div>
           </div>
+          <button type="button" onClick={() => setMenuOpen(false)} aria-label="Đóng menu" className="ml-auto rounded p-2 text-slate-700 md:hidden"><X className="size-5" /></button>
         </div>
         <Sidebar items={items} currentPath={pathname} />
         <div className="border-t border-slate-200 p-3">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
             <div className="leading-tight">
-              <div className="text-xs font-semibold text-slate-800">© Mekong Green AI</div>
-              <div className="text-[11px] text-slate-500">Hệ thống ERP / WMS</div>
+              <div className="text-xs font-semibold text-slate-800">© Mộc Chi Thảo</div>
+              <div className="text-[11px] text-slate-500">Quản lý cửa hàng</div>
             </div>
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
           </div>
         </div>
       </aside>
       <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-6">
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Mở menu" aria-controls="admin-navigation" aria-expanded={menuOpen} className="rounded p-2 text-slate-700 hover:bg-slate-100 md:hidden"><Menu className="size-5" /></button>
           <Breadcrumb>
             <BreadcrumbList>
               {crumbs.map((crumb, index) => {
@@ -145,8 +149,8 @@ export function AdminShell({
                 <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-600">
                   <User className="h-3.5 w-3.5" />
                 </div>
-                <span className="font-medium text-slate-900">{userName}</span>
-                <Badge variant="brand">{roleName}</Badge>
+                <span className="hidden font-medium text-slate-900 sm:inline">{userName}</span>
+                <span className="hidden sm:inline"><Badge variant="brand">{roleName}</Badge></span>
                 <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
               </button>
             </DropdownMenuTrigger>
@@ -178,7 +182,7 @@ export function AdminShell({
           </DropdownMenu>
         </header>
         <div className="flex-1 overflow-y-auto">
-          <main className="mx-auto w-full max-w-[1400px] p-6">{children}</main>
+          <main className="mx-auto w-full max-w-[1400px] p-4 sm:p-6">{children}</main>
         </div>
       </div>
     </div>

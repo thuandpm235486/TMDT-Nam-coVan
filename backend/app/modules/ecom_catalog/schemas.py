@@ -112,6 +112,7 @@ class EcomProductIn(BaseModel):
     seo_desc: str | None = Field(default=None, max_length=500)
     sort_order: int = 0
     is_published: bool = True
+    is_featured: bool = False
 
     @field_validator("slug")
     @classmethod
@@ -138,6 +139,7 @@ class EcomProductUpdate(BaseModel):
     seo_desc: str | None = Field(default=None, max_length=500)
     sort_order: int | None = None
     is_published: bool | None = None
+    is_featured: bool | None = None
 
     @field_validator("slug")
     @classmethod
@@ -180,6 +182,7 @@ class EcomProductOut(BaseModel):
     seo_desc: str | None
     sort_order: int
     is_published: bool
+    is_featured: bool
     variants: list[VariantOut] = Field(default_factory=list)
     combo_items: list[ComboItemOut] = Field(default_factory=list)
     traceability: TraceabilityOut | None = None  # chỉ điền ở API chi tiết public

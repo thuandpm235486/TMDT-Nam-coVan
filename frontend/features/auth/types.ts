@@ -62,5 +62,5 @@ export interface SessionContextValue extends SessionState {
 }
 
 // Khớp backend app/core/rbac.py
-export type PermissionModule = "ecom" | "batch" | "warehouse" | "hr" | "trace" | "finance";
-export type PermissionAction = "view" | "create" | "update" | "delete" | "approve" | "export";
+export type PermissionModule = "ecom" | "orders" | "batch" | "warehouse" | "hr" | "trace" | "finance";
+export type PermissionAction = "view" | "create" | "update" | "delete" | "approve" | "export" | "ship" | "cancel";

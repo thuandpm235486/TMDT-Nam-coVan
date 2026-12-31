@@ -8,7 +8,8 @@ from app.modules.batches.models import (
     SubstrateFormula,
     SubstrateFormulaItem,
 )
-from app.modules.ecom_catalog.models import ComboItem, EcomProduct, ProductVariant
+from app.modules.contact.models import ContactMessage
+from app.modules.ecom_catalog.models import ComboItem, EcomProduct, ProductImage, ProductVariant
 from app.modules.inventory.models import InventoryLot, StockMovement
 from app.modules.iot_bridge.models import IotBatchSnapshot
 from app.modules.orders.models import Order, OrderItem, OrderLotAllocation
@@ -32,8 +33,10 @@ __all__ = [
     "Product",
     "ProductCategory",
     "EcomProduct",
+    "ProductImage",
     "ProductVariant",
     "ComboItem",
+    "ContactMessage",
     "InventoryLot",
     "StockMovement",
     "IotBatchSnapshot",

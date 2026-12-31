@@ -39,6 +39,10 @@ class OrderActionIn(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class ShipOrderIn(OrderActionIn):
+    carrier: Literal["ghn", "ghtk"]
+
+
 class OrderLotAllocationOut(BaseModel):
     id: int
     lot_id: int
@@ -70,6 +74,14 @@ class OrderOut(BaseModel):
     customer_name: str
     customer_phone: str | None
     shipping_address: str | None
+    shipping_method: str | None
+    shipping_fee_estimate: Decimal | None
+    shipping_weight_grams: int | None
+    shipping_weight_estimated: bool | None
+    shipping_eta_min_days: int | None
+    shipping_eta_max_days: int | None
+    shipping_carrier: str | None
+    shipping_carrier_label: str | None
     total_amount: Decimal
     note: str | None
     created_by_id: int

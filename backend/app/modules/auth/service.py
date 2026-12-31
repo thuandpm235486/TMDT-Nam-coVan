@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 import jwt
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, UnauthorizedError, UnprocessableError
@@ -23,7 +23,7 @@ async def login(
     db: AsyncSession, email: str, password: str, ip: str | None
 ) -> tuple[str | None, str | None, str | None]:
     """Trả (access_token, refresh_token, mfa_token). Nếu user bật 2FA thì trả mfa_token."""
-    user = await db.scalar(select(User).where(User.email == email))
+    user = await db.scalar(select(User).where(func.lower(User.email) == email.lower()))
     if not user or not user.is_active or not verify_password(password, user.password_hash):
         await write_audit(
             db,

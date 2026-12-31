@@ -22,7 +22,9 @@ from app.modules.orders.schemas import (
     OrderLotAllocationOut,
     OrderOut,
     OrderProductOption,
+    ShipOrderIn,
 )
+from app.modules.orders.shipping import CARRIERS
 from app.modules.products.models import Product
 from app.modules.users.models import User
 
@@ -35,6 +37,7 @@ def _order_snapshot(order: Order, items: list[OrderItem]) -> dict:
         "status": order.status,
         "customer_name": order.customer_name,
         "total_amount": str(order.total_amount),
+        "shipping_carrier": order.shipping_carrier,
         "items": [
             {"product_id": i.product_id, "quantity": str(i.quantity), "unit_price": str(i.unit_price)}
             for i in items
@@ -97,6 +100,14 @@ async def _build_order_out(db: AsyncSession, order: Order) -> OrderOut:
         customer_name=order.customer_name,
         customer_phone=order.customer_phone,
         shipping_address=order.shipping_address,
+        shipping_method=order.shipping_method,
+        shipping_fee_estimate=order.shipping_fee_estimate,
+        shipping_weight_grams=order.shipping_weight_grams,
+        shipping_weight_estimated=order.shipping_weight_estimated,
+        shipping_eta_min_days=order.shipping_eta_min_days,
+        shipping_eta_max_days=order.shipping_eta_max_days,
+        shipping_carrier=order.shipping_carrier,
+        shipping_carrier_label=CARRIERS.get(order.shipping_carrier),
         total_amount=order.total_amount,
         note=order.note,
         created_by_id=order.created_by_id,
@@ -180,7 +191,10 @@ async def get_order(db: AsyncSession, order_id: int) -> OrderOut:
 
 
 async def create_order(
-    db: AsyncSession, actor: User, body: OrderIn, ip: str | None
+    db: AsyncSession, actor: User, body: OrderIn, ip: str | None, customer_user_id: int | None = None,
+    shipping_method: str | None = None, shipping_fee_estimate: Decimal | None = None,
+    shipping_weight_grams: int | None = None, shipping_weight_estimated: bool | None = None,
+    shipping_eta_min_days: int | None = None, shipping_eta_max_days: int | None = None,
 ) -> OrderOut:
     pids = [item.product_id for item in body.items]
     products = (await db.scalars(select(Product).where(Product.id.in_(pids)))).all()
@@ -206,8 +220,15 @@ async def create_order(
         order_type=body.order_type,
         status="pending",
         customer_name=body.customer_name.strip(),
+        customer_user_id=customer_user_id,
         customer_phone=body.customer_phone.strip() if body.customer_phone else None,
         shipping_address=body.shipping_address.strip() if body.shipping_address else None,
+        shipping_method=shipping_method,
+        shipping_fee_estimate=shipping_fee_estimate,
+        shipping_weight_grams=shipping_weight_grams,
+        shipping_weight_estimated=shipping_weight_estimated,
+        shipping_eta_min_days=shipping_eta_min_days,
+        shipping_eta_max_days=shipping_eta_max_days,
         total_amount=total_amount,
         note=body.note.strip() if body.note else None,
         created_by_id=actor.id,
@@ -254,7 +275,9 @@ async def create_order(
 async def confirm_order(
     db: AsyncSession, actor: User, order_id: int, body: OrderActionIn, ip: str | None
 ) -> OrderOut:
-    order = await _get_order(db, order_id)
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    if not order:
+        raise NotFoundError("Không tìm thấy đơn hàng")
     if order.status != "pending":
         raise UnprocessableError("Chỉ có thể xác nhận đơn hàng đang ở trạng thái Mới tạo")
 
@@ -349,9 +372,11 @@ async def confirm_order(
 
 
 async def ship_order(
-    db: AsyncSession, actor: User, order_id: int, body: OrderActionIn, ip: str | None
+    db: AsyncSession, actor: User, order_id: int, body: ShipOrderIn, ip: str | None
 ) -> OrderOut:
-    order = await _get_order(db, order_id)
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    if not order:
+        raise NotFoundError("Không tìm thấy đơn hàng")
     if order.status != "confirmed":
         raise UnprocessableError("Chỉ có thể xuất giao đơn hàng đã xác nhận (đang giữ chỗ)")
 
@@ -397,6 +422,7 @@ async def ship_order(
         )
 
     order.status = "shipping"
+    order.shipping_carrier = body.carrier
     order.shipped_at = datetime.now(timezone.utc)
     await db.flush()
     await write_audit(
@@ -444,7 +470,9 @@ async def complete_order(
 async def cancel_order(
     db: AsyncSession, actor: User, order_id: int, body: OrderActionIn, ip: str | None
 ) -> OrderOut:
-    order = await _get_order(db, order_id)
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    if not order:
+        raise NotFoundError("Không tìm thấy đơn hàng")
     if order.status not in ("pending", "confirmed"):
         raise UnprocessableError("Chỉ có thể hủy đơn hàng ở trạng thái Mới tạo hoặc Đã xác nhận")
 

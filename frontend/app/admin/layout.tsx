@@ -30,12 +30,14 @@ function AdminGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === "anonymous") {
       router.replace("/admin-login");
+    } else if (status === "authenticated" && user?.role === "customer") {
+      router.replace("/");
     } else if (status === "authenticated" && user && !allowed) {
       router.replace("/admin/dashboard");
     }
   }, [status, user, allowed, router]);
 
-  if (status !== "authenticated" || !user || !allowed) {
+  if (status !== "authenticated" || !user || !allowed || user.role === "customer") {
     return (
       <div className="flex h-screen bg-slate-50">
         <div className="w-64 shrink-0 border-r border-slate-200 bg-white p-4">

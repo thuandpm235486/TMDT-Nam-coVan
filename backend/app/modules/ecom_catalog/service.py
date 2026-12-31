@@ -168,6 +168,7 @@ def _build_product_out(
         seo_desc=ep.seo_desc,
         sort_order=ep.sort_order,
         is_published=ep.is_published,
+        is_featured=ep.is_featured,
         variants=variants,
         combo_items=combo_items,
     )
@@ -224,6 +225,7 @@ async def create_ecom_product(
         seo_desc=body.seo_desc,
         sort_order=body.sort_order,
         is_published=body.is_published,
+        is_featured=body.is_featured,
     )
     db.add(ep)
     try:

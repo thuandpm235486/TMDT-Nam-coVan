@@ -1,16 +1,54 @@
-__pycache__/
-*.pyc
+# Local configuration and credentials
 .env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+*.sql.gz
+
+# Python environments and caches
 .venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node / Next.js dependencies and build output
 node_modules/
 .next/
-*.db
-.pytest_cache/
+out/
+*.tsbuildinfo
+coverage/
+
+# Logs, editor files and local previews
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.impeccable-preview/
+playwright-report/
+test-results/
 
 .agent/
 .agents/
 skills-lock.json
 design-system/
-frontend/tsconfig.tsbuildinfo
-
 AGENTS.md
