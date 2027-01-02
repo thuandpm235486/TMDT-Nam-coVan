@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Modal } from "@/shared/ui/Modal";
+import { useSession } from "@/features/auth/hooks/useSession";
 import { apiRequest, errorMessage } from "@/shared/http";
 import type { ActionResult, Order, ShippingCarrier } from "../types";
 
@@ -31,6 +32,7 @@ export function OrderDetailModal({
   onClose,
 }: OrderDetailModalProps) {
   const [busy, setBusy] = useState(false);
+  const showLots = useSession().user?.permissions.includes("warehouse:view");
   const [carriers, setCarriers] = useState<{ code: ShippingCarrier; label: string }[]>([]);
   const [carrier, setCarrier] = useState<ShippingCarrier | "">("");
   const [carrierError, setCarrierError] = useState("");
@@ -104,7 +106,7 @@ export function OrderDetailModal({
                 <th className="px-3 py-2 text-right">SL</th>
                 <th className="px-3 py-2 text-right">Đơn giá</th>
                 <th className="px-3 py-2 text-right">Thành tiền</th>
-                <th className="px-3 py-2">Phân bổ lô kho (FEFO)</th>
+                {showLots && <th className="px-3 py-2">Phân bổ lô kho (FEFO)</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -123,7 +125,7 @@ export function OrderDetailModal({
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">
                     {item.lineTotal.toLocaleString("vi-VN")} đ
                   </td>
-                  <td className="px-3 py-2">
+                  {showLots && <td className="px-3 py-2">
                     {item.allocations.length === 0 ? (
                       <span className="text-slate-400">Chưa giữ chỗ</span>
                     ) : (
@@ -138,7 +140,7 @@ export function OrderDetailModal({
                         ))}
                       </div>
                     )}
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>

@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.config import settings
 from app.modules.audit.service import write_audit
 from app.modules.inventory.models import InventoryLot, StockMovement
 from app.modules.orders.models import (
@@ -52,8 +53,8 @@ async def _get_order(db: AsyncSession, order_id: int) -> Order:
     return order
 
 
-async def _next_order_code(db: AsyncSession, today: date) -> str:
-    prefix = f"ORD-{today:%Y%m%d}-"
+async def _next_order_code(db: AsyncSession, today: date, demo: bool = False) -> str:
+    prefix = ("DEMO-" if demo else "") + f"ORD-{today:%Y%m%d}-"
     codes = (
         await db.scalars(select(Order.order_code).where(Order.order_code.like(f"{prefix}%")))
     ).all()
@@ -195,6 +196,7 @@ async def create_order(
     shipping_method: str | None = None, shipping_fee_estimate: Decimal | None = None,
     shipping_weight_grams: int | None = None, shipping_weight_estimated: bool | None = None,
     shipping_eta_min_days: int | None = None, shipping_eta_max_days: int | None = None,
+    reserve_stock: bool = False, explicit_code: str | None = None,
 ) -> OrderOut:
     pids = [item.product_id for item in body.items]
     products = (await db.scalars(select(Product).where(Product.id.in_(pids)))).all()
@@ -209,7 +211,7 @@ async def create_order(
     if non_fg:
         raise UnprocessableError(f"Đơn hàng chỉ nhận SKU thành phẩm: {', '.join(non_fg)}")
 
-    order_code = await _next_order_code(db, date.today())
+    order_code = explicit_code or await _next_order_code(db, date.today(), demo=settings.store_demo_orders)
     total_amount = sum(
         ((it.quantity * it.unit_price).quantize(Decimal("0.01")) for it in body.items),
         Decimal("0.00"),
@@ -258,6 +260,9 @@ async def create_order(
         await db.rollback()
         raise ConflictError("Không thể tạo đơn hàng do trùng mã đơn hoặc dữ liệu thay đổi")
 
+    if reserve_stock:
+        await _reserve_items(db, actor, order, created_items, f"Giữ hàng cho đơn {order.order_code}")
+
     await write_audit(
         db,
         user_id=actor.id,
@@ -272,28 +277,9 @@ async def create_order(
     return await _build_order_out(db, order)
 
 
-async def confirm_order(
-    db: AsyncSession, actor: User, order_id: int, body: OrderActionIn, ip: str | None
-) -> OrderOut:
-    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
-    if not order:
-        raise NotFoundError("Không tìm thấy đơn hàng")
-    if order.status != "pending":
-        raise UnprocessableError("Chỉ có thể xác nhận đơn hàng đang ở trạng thái Mới tạo")
-
-    items = (
-        await db.scalars(
-            select(OrderItem).where(OrderItem.order_id == order.id).order_by(OrderItem.position)
-        )
-    ).all()
-    if not items:
-        raise UnprocessableError("Đơn hàng chưa có sản phẩm")
-
-    before = _order_snapshot(order, list(items))
+async def _reserve_items(db, actor, order, items, note):
     today = date.today()
-    note = body.note.strip() if body.note else f"Giữ chỗ FEFO cho đơn {order.order_code}"
-
-    for item in items:
+    for item in sorted(items, key=lambda row: row.product_id):
         lots = (
             await db.scalars(
                 select(InventoryLot)
@@ -350,6 +336,31 @@ async def confirm_order(
                 )
             )
             remaining -= take
+
+
+async def confirm_order(
+    db: AsyncSession, actor: User, order_id: int, body: OrderActionIn, ip: str | None
+) -> OrderOut:
+    order = await db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    if not order:
+        raise NotFoundError("Không tìm thấy đơn hàng")
+    if order.status != "pending":
+        raise UnprocessableError("Chỉ có thể xác nhận đơn hàng đang ở trạng thái Mới tạo")
+
+    items = (
+        await db.scalars(
+            select(OrderItem).where(OrderItem.order_id == order.id).order_by(OrderItem.position)
+        )
+    ).all()
+    if not items:
+        raise UnprocessableError("Đơn hàng chưa có sản phẩm")
+
+    before = _order_snapshot(order, list(items))
+    already_reserved = await db.scalar(select(OrderLotAllocation.id).where(
+        OrderLotAllocation.order_id == order.id, OrderLotAllocation.status == "reserved"
+    ).limit(1))
+    if not already_reserved:
+        await _reserve_items(db, actor, order, items, body.note or f"Giữ chỗ FEFO cho đơn {order.order_code}")
 
     order.status = "confirmed"
     order.confirmed_by_id = actor.id
@@ -480,36 +491,35 @@ async def cancel_order(
     before = _order_snapshot(order, list(items))
     note = body.note.strip() if body.note else f"Hủy giữ chỗ do hủy đơn {order.order_code}"
 
-    if order.status == "confirmed":
-        allocs = (
-            await db.scalars(
-                select(OrderLotAllocation)
-                .where(OrderLotAllocation.order_id == order.id, OrderLotAllocation.status == "reserved")
-                .order_by(OrderLotAllocation.id)
-            )
+    allocs = (
+        await db.scalars(
+            select(OrderLotAllocation)
+            .where(OrderLotAllocation.order_id == order.id, OrderLotAllocation.status == "reserved")
+            .order_by(OrderLotAllocation.id)
+        )
+    ).all()
+    if allocs:
+        lot_ids = list({a.lot_id for a in allocs})
+        lots = (
+            await db.scalars(select(InventoryLot).where(InventoryLot.id.in_(lot_ids)).with_for_update())
         ).all()
-        if allocs:
-            lot_ids = list({a.lot_id for a in allocs})
-            lots = (
-                await db.scalars(select(InventoryLot).where(InventoryLot.id.in_(lot_ids)).with_for_update())
-            ).all()
-            lot_map = {l.id: l for l in lots}
-            for alloc in allocs:
-                lot = lot_map[alloc.lot_id]
-                lot.reserved_quantity = max(Decimal("0"), lot.reserved_quantity - alloc.quantity)
-                alloc.status = "released"
-                db.add(
-                    StockMovement(
-                        lot_id=lot.id,
-                        movement_type="RELEASE",
-                        quantity=alloc.quantity,
-                        balance_after=lot.quantity_on_hand - lot.reserved_quantity,
-                        reference_type="order",
-                        reference_id=order.order_code,
-                        note=note,
-                        created_by_id=actor.id,
-                    )
+        lot_map = {l.id: l for l in lots}
+        for alloc in allocs:
+            lot = lot_map[alloc.lot_id]
+            lot.reserved_quantity = max(Decimal("0"), lot.reserved_quantity - alloc.quantity)
+            alloc.status = "released"
+            db.add(
+                StockMovement(
+                    lot_id=lot.id,
+                    movement_type="RELEASE",
+                    quantity=alloc.quantity,
+                    balance_after=lot.quantity_on_hand - lot.reserved_quantity,
+                    reference_type="order",
+                    reference_id=order.order_code,
+                    note=note,
+                    created_by_id=actor.id,
                 )
+            )
 
     order.status = "cancelled"
     order.cancelled_at = datetime.now(timezone.utc)
@@ -536,6 +546,8 @@ async def delete_order(db: AsyncSession, actor: User, order_id: int, ip: str | N
 
     items = (await db.scalars(select(OrderItem).where(OrderItem.order_id == order.id))).all()
     before = _order_snapshot(order, list(items))
+    if await db.scalar(select(OrderLotAllocation.id).where(OrderLotAllocation.order_id == order.id).limit(1)):
+        raise ConflictError("Đơn đang giữ hàng. Hãy hủy đơn để hoàn kho.")
     await db.delete(order)
     await db.flush()
     await write_audit(

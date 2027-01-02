@@ -16,8 +16,10 @@ from app.modules.orders.models import Order, OrderItem, OrderLotAllocation
 from app.modules.products.models import Product, ProductCategory
 from app.modules.users.models import Role, RolePermission, User
 from app.modules.warehouses.models import Bin, Warehouse
+from app.store_visits import StoreVisit
 
 __all__ = [
+    "StoreVisit",
     "Base",
     "AuditLog",
     "SubstrateFormula",

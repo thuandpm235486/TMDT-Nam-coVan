@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 
 export default function LoginPage() {
@@ -12,8 +13,8 @@ export default function LoginPage() {
   }, [router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <AuthLayout staff>
       <LoginForm onSuccess={() => router.replace("/admin/dashboard")} />
-    </main>
+    </AuthLayout>
   );
 }

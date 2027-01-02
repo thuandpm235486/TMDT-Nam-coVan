@@ -12,14 +12,14 @@ export interface UseCatalogOptions {
   loading: boolean;
 }
 
-export function useCatalogOptions(): UseCatalogOptions {
+export function useCatalogOptions(editable: boolean): UseCatalogOptions {
   const [categories, setCategories] = useState<EcomCategoryOption[]>([]);
   const [skus, setSkus] = useState<SkuOption[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    Promise.all([service.listCategoryOptions(), service.listSkuOptions()])
+    Promise.all([service.listCategoryOptions(editable), editable ? service.listSkuOptions() : Promise.resolve([])])
       .then(([cats, skuList]) => {
         if (!active) return;
         setCategories(cats);
@@ -34,7 +34,7 @@ export function useCatalogOptions(): UseCatalogOptions {
     return () => {
       active = false;
     };
-  }, []);
+  }, [editable]);
 
   return { categories, skus, loading };
 }

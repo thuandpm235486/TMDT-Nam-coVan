@@ -116,7 +116,8 @@ const variantBody = (i: VariantInput) => ({
   is_active: i.isActive,
 });
 
-export async function listCategoryOptions(): Promise<EcomCategoryOption[]> {
+export async function listCategoryOptions(editable = true): Promise<EcomCategoryOption[]> {
+  if (!editable) return apiRequest<EcomCategoryOption[]>("GET", "/ecom/categories");
   const rows = await apiRequest<EcomCategoryOptionDto[]>("GET", "/product-categories");
   return rows.filter((c) => c.is_active).map((c) => ({ id: c.id, code: c.code, name: c.name }));
 }

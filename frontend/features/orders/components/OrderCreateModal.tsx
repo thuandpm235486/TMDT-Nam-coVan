@@ -269,7 +269,7 @@ export function OrderCreateModal({ products, priceMap, canSetPrice, onSubmit, on
                           value={p.id}
                           disabled={selectedIds.has(String(p.id))}
                         >
-                          {p.sku} · {p.name} (tồn {p.availableQuantity.toLocaleString("vi-VN")} {p.unit})
+                          {p.sku} · {p.name}{p.availableQuantity !== null && ` (tồn ${p.availableQuantity.toLocaleString("vi-VN")} ${p.unit})`}
                         </option>
                       ))}
                     </select>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, Menu, ShieldCheck, User, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
@@ -28,9 +28,7 @@ import { Sidebar } from "./Sidebar";
 export interface AdminShellProps {
   userName: string;
   roleName: string;
-  mfaEnabled?: boolean;
   permissions: readonly string[];
-  onOpenMfa?: () => void;
   onLogout: () => void;
   children: ReactNode;
 }
@@ -41,6 +39,9 @@ interface Crumb {
 }
 
 function getBreadcrumbs(pathname: string): Crumb[] {
+  if (pathname.startsWith("/admin/revenue")) {
+    return [{ label: "Báo cáo doanh thu" }];
+  }
   if (pathname.startsWith("/admin/warehouses")) {
     return [
       { label: "Kho WMS", href: "/admin/warehouses" },
@@ -80,9 +81,7 @@ function getBreadcrumbs(pathname: string): Crumb[] {
 export function AdminShell({
   userName,
   roleName,
-  mfaEnabled,
   permissions,
-  onOpenMfa,
   onLogout,
   children,
 }: AdminShellProps) {
@@ -162,15 +161,6 @@ export function AdminShell({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {onOpenMfa && (
-                <DropdownMenuItem onClick={onOpenMfa}>
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <span className="flex-1">Bảo mật 2FA</span>
-                  <span className="text-[11px] text-slate-500">
-                    {mfaEnabled ? "Đã bật" : "Chưa bật"}
-                  </span>
-                </DropdownMenuItem>
-              )}
               <DropdownMenuItem
                 onClick={onLogout}
                 className="text-red-600 focus:bg-red-50 focus:text-red-700"

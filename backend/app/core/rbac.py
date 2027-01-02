@@ -35,9 +35,9 @@ DRAFT_MATRIX: dict[str, dict[str, str]] = {
 
 # Quyền mặc định của shop: mỗi tác vụ được kiểm tra ở API và giao diện.
 ROLE_GRANTS = {
-    "warehouse_keeper": {"orders": ["view", "ship"], "warehouse": ["view", "create", "update"]},
-    "sales_cs": {"orders": ["view", "create", "update"], "ecom": ["view"], "warehouse": ["view"]},
-    "accountant_qc": {"orders": ["view"]},
+    "warehouse_keeper": {"warehouse": ["view", "create", "update", "dispatch"]},
+    "sales_cs": {"orders": ["view", "create", "update"], "ecom": ["view"]},
+    "accountant_qc": {"finance": ["view"]},
 }
 
 # Tài khoản dev (chỉ tạo khi SEED_DEV_USERS=true): (email, họ tên, role_code)

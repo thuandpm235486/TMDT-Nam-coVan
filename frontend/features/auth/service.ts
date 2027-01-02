@@ -1,9 +1,6 @@
 import { apiRequest, currentSessionScope, getAccessToken, refreshAccessToken, setAccessToken, type SessionScope } from "@/shared/http";
 import type {
   LoginInput,
-  LoginResult,
-  MfaSetupDto,
-  MfaSetupInfo,
   SessionUser,
   TokenDto,
   UserDto,
@@ -19,53 +16,16 @@ function toSessionUser(dto: UserDto): SessionUser {
     role: dto.role,
     roleName: dto.role_name,
     isActive: dto.is_active,
-    mfaEnabled: Boolean(dto.mfa_enabled),
     permissions: dto.permissions,
   };
 }
 
-export async function login(input: LoginInput): Promise<LoginResult> {
+export async function login(input: LoginInput): Promise<void> {
   const scope = currentSessionScope();
   const token = await apiRequest<TokenDto>("POST", "/auth/login", input, scope);
-  if (token.mfa_required && token.mfa_token) {
-    return { mfaRequired: true, mfaToken: token.mfa_token };
-  }
   setAccessToken(token.access_token, scope);
   cachedUsers[scope] = null;
   await fetchMe(scope).catch(() => undefined);
-  return { mfaRequired: false, mfaToken: null };
-}
-
-export async function verifyMfaLogin(mfaToken: string, code: string): Promise<void> {
-  const scope = currentSessionScope();
-  const token = await apiRequest<TokenDto>("POST", "/auth/mfa/verify-login", {
-    mfa_token: mfaToken,
-    code,
-  }, scope);
-  setAccessToken(token.access_token, scope);
-  cachedUsers[scope] = null;
-  await fetchMe(scope).catch(() => undefined);
-}
-
-export async function setupMfa(): Promise<MfaSetupInfo> {
-  const dto = await apiRequest<MfaSetupDto>("POST", "/auth/mfa/setup");
-  return { secret: dto.secret, otpauthUri: dto.otpauth_uri };
-}
-
-export async function enableMfa(code: string): Promise<SessionUser> {
-  const scope = currentSessionScope();
-  const user = toSessionUser(await apiRequest<UserDto>("POST", "/auth/mfa/enable", { code }, scope));
-  cachedUsers[scope] = user;
-  return user;
-}
-
-export async function disableMfa(password: string, code: string): Promise<SessionUser> {
-  const scope = currentSessionScope();
-  const user = toSessionUser(
-    await apiRequest<UserDto>("POST", "/auth/mfa/disable", { password, code }, scope),
-  );
-  cachedUsers[scope] = user;
-  return user;
 }
 
 export async function fetchMe(scope: SessionScope = currentSessionScope()): Promise<SessionUser> {

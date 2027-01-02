@@ -12,7 +12,14 @@ from app.modules.products.router import router as products_router
 from app.modules.users.router import router as users_router
 from app.modules.warehouses.router import router as warehouses_router
 
+from app.reporting import router as reporting_router
+from app.woo_orders import router as woo_router
+from app.store_visits import router as visits_router
+
 api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(reporting_router)
+api_router.include_router(woo_router)
+api_router.include_router(visits_router)
 api_router.include_router(auth_router)
 api_router.include_router(batches_router)
 api_router.include_router(contact_router)

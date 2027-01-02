@@ -15,10 +15,6 @@ from app.modules.auth.schemas import (
     LoginIn,
     RegisterIn,
     MeOut,
-    MfaCodeIn,
-    MfaDisableIn,
-    MfaLoginIn,
-    MfaSetupOut,
     TokenOut,
 )
 from app.modules.users.models import Role, User
@@ -88,21 +84,7 @@ def _set_refresh_cookie(response: Response, refresh: str, scope: Scope) -> None:
 @router.post("/login", response_model=TokenOut)
 async def login(body: LoginIn, request: Request, response: Response, db: AsyncSession = Depends(get_db),
                 scope: Scope | None = Header(default=None, alias="X-Session-Scope")):
-    access, refresh, mfa_token = await service.login(db, body.email, body.password, client_ip(request))
-    actual_scope = _check_scope(await _token_scope(db, mfa_token or refresh), scope)
-    if mfa_token:
-        return TokenOut(mfa_required=True, mfa_token=mfa_token)
-    assert access and refresh
-    _set_refresh_cookie(response, refresh, actual_scope)
-    return TokenOut(access_token=access)
-
-
-@router.post("/mfa/verify-login", response_model=TokenOut)
-async def verify_mfa_login(
-    body: MfaLoginIn, request: Request, response: Response, db: AsyncSession = Depends(get_db),
-    scope: Scope | None = Header(default=None, alias="X-Session-Scope")
-):
-    access, refresh = await service.verify_mfa_login(db, body.mfa_token, body.code, client_ip(request))
+    access, refresh = await service.login(db, body.email, body.password, client_ip(request))
     actual_scope = _check_scope(await _token_scope(db, refresh), scope)
     _set_refresh_cookie(response, refresh, actual_scope)
     return TokenOut(access_token=access)
@@ -133,28 +115,3 @@ async def logout(response: Response, scope: Scope = Header(default="admin", alia
 @router.get("/me", response_model=MeOut)
 async def me(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     return await service.build_me(db, user)
-
-
-@router.post("/mfa/setup", response_model=MfaSetupOut)
-async def setup_mfa(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    return await service.setup_mfa(db, user)
-
-
-@router.post("/mfa/enable", response_model=MeOut)
-async def enable_mfa(
-    body: MfaCodeIn,
-    request: Request,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    return await service.enable_mfa(db, user, body.code, client_ip(request))
-
-
-@router.post("/mfa/disable", response_model=MeOut)
-async def disable_mfa(
-    body: MfaDisableIn,
-    request: Request,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    return await service.disable_mfa(db, user, body.password, body.code, client_ip(request))

@@ -1,5 +1,7 @@
 "use client";
 
+import { Recommendations } from "./Recommendations";
+
 import { Menu, Minus, Plus, Search, ShoppingBag, Trash2, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -379,6 +381,7 @@ export function StoreHeader({
 
             {cartItems.length > 0 && (
               <div className="space-y-3 border-t border-stone-200 bg-white p-5">
+                <Recommendations slugs={cartItems.map(item => item.slug)} />
                 <div className="flex items-baseline justify-between text-sm">
                   <span className="text-stone-600">Đã chọn ({selectedItems.length})</span>
                   <span className="text-lg font-bold tabular-nums text-mushroom">

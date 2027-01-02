@@ -19,7 +19,9 @@ services:
     ports: ["6380:6379"]
 
   backend:
-    build: ./backend
+    image: tmdt-covan-backend:local
+    build: &backend-build
+      context: ./backend
     env_file: .env
     depends_on:
       db: { condition: service_healthy }
@@ -29,6 +31,26 @@ services:
       sh -c "alembic upgrade head &&
              python -m app.seed &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  telegram-alerts:
+    profiles: ["telegram"]
+    image: tmdt-covan-backend:local
+    build: *backend-build
+    env_file: [".env", ".env.telegram"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+    volumes: ["./backend:/app", "telegram_state:/var/lib/mct-alerts"]
+    command: python -m app.telegram_alerts
+
+  sheets-sync:
+    profiles: ["sheets"]
+    image: tmdt-covan-backend:local
+    build: *backend-build
+    env_file: .env
+    depends_on: [backend]
+    volumes: ["./backend:/app"]
+    command: python -m app.sheets_sync
 
   frontend:
     build: ./frontend
@@ -40,4 +62,5 @@ services:
   # MinIO (luu anh) chua can o tuan 1 - them o giai doan sau neu P2 can
 
 volumes:
+  telegram_state:
   pgdata:

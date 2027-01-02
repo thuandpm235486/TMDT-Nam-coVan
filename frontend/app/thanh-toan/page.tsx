@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { recordVisit } from "@/features/storefront/visit";
 import { apiRequest, errorMessage } from "@/shared/http";
 import { StoreInfoPage } from "@/features/storefront/components/StoreInfoPage";
 import { removePurchasedItems } from "@/features/storefront/hooks/useStoreCart";
@@ -72,6 +73,7 @@ export default function CheckoutPage() {
     const payment = "cod";
     try {
       const result = await apiRequest<Receipt>("POST", "/orders/checkout", {
+        visit_id: await recordVisit(),
         customer_name: String(data.get("name") ?? "").trim(),
         customer_phone: String(data.get("phone") ?? "").trim(),
         shipping_address: String(data.get("address") ?? "").trim(),
@@ -82,6 +84,10 @@ export default function CheckoutPage() {
         items: items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })),
       });
       setOrder(result);
+      window.gtag?.("event", "purchase", {
+        transaction_id: result.order_code, currency: "VND", value: Number(result.total_amount),
+        items: result.items.map(i => ({ item_id: i.sku, item_name: i.name, price: Number(i.unit_price), quantity: Number(i.quantity) })),
+      });
       if (checkout?.mode === "cart") removePurchasedItems(items);
       sessionStorage.removeItem("mct_checkout");
     } catch (err) {

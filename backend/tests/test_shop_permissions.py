@@ -7,8 +7,8 @@ from tests.conftest import ADMIN, auth_headers
 @pytest.mark.parametrize(
     "email,role,product_status,stock_status,confirm_status,ship_status,delete_status,staff_status",
     [
-        ("kho@mocchithao.example.com", "warehouse_keeper", 403, 200, 403, 404, 403, 403),
-        ("banhang@mocchithao.example.com", "sales_cs", 200, 200, 404, 403, 403, 403),
+        ("kho@mocchithao.example.com", "warehouse_keeper", 403, 200, 403, 403, 403, 403),
+        ("banhang@mocchithao.example.com", "sales_cs", 200, 403, 404, 403, 403, 403),
         ("ketoan@mocchithao.example.com", "accountant_qc", 403, 403, 403, 403, 403, 403),
     ],
 )
@@ -18,7 +18,12 @@ async def test_staff_permissions(client, email, role, product_status, stock_stat
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
     assert me["role"] == role
     assert "?" not in me["full_name"] and "?" not in me["role_name"]
-    assert (await client.get("/api/v1/orders", headers=headers)).status_code == 200
+    for path in ("/orders", "/orders/products"):
+        assert (await client.get("/api/v1" + path, headers=headers)).status_code == (200 if role == "sales_cs" else 403)
+    assert (await client.get("/api/v1/inventory/lots", headers=headers)).status_code == stock_status
+    assert (await client.get("/api/v1/warehouses/dispatch", headers=headers)).status_code == (200 if role == "warehouse_keeper" else 403)
+    assert (await client.post("/api/v1/warehouses/dispatch/999999", headers=headers, json={"carrier":"ghn"})).status_code == (404 if role == "warehouse_keeper" else 403)
+    assert (await client.get("/api/v1/reports/revenue", headers=headers)).status_code == (200 if role == "accountant_qc" else 403)
     assert (await client.get("/api/v1/admin/ecom-products", headers=headers)).status_code == product_status
     assert (await client.get("/api/v1/products", headers=headers)).status_code == stock_status
     assert (await client.get("/api/v1/users", headers=headers)).status_code == staff_status

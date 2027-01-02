@@ -16,7 +16,7 @@ export function HomeHero() {
             Mộc Chi Thảo
           </h1>
           <p className="mt-4 max-w-md text-xl font-semibold leading-snug sm:text-2xl">
-            Nấm linh chi đỏ tự nhiên
+            Tinh Hoa Nấm Việt – Sức Khỏe Vững Bền
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a

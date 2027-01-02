@@ -33,7 +33,7 @@ export function EcomProductsView({ canCreate, canUpdate, canDelete }: EcomProduc
   const [deletingProduct, setDeletingProduct] = useState<EcomProduct | null>(null);
   const [deletingVariant, setDeletingVariant] = useState<ProductVariant | null>(null);
 
-  const { categories, skus } = useCatalogOptions();
+  const { categories, skus } = useCatalogOptions(canCreate || canUpdate);
   const {
     products,
     loading,

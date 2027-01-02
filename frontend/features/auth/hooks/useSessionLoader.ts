@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { refreshAccessToken } from "@/shared/http";
-import { fetchMe, logout as logoutService, restoreSession } from "../service";
+import { logout as logoutService, restoreSession } from "../service";
 import type { SessionContextValue, SessionState } from "../types";
 
 const SILENT_REFRESH_INTERVAL_MS = 45 * 60 * 1000;
@@ -43,10 +43,5 @@ export function useSessionLoader(): SessionContextValue {
     setState({ status: "anonymous", user: null });
   }, []);
 
-  const refreshUser = useCallback(async () => {
-    const user = await fetchMe();
-    setState({ status: "authenticated", user });
-  }, []);
-
-  return { ...state, logout, refreshUser };
+  return { ...state, logout };
 }

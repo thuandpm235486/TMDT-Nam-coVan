@@ -2,6 +2,8 @@
 
 import { ArrowDownToLine, ArrowRight, Boxes, ClipboardList, PackageCheck, RefreshCw, Truck } from "lucide-react";
 import Link from "next/link";
+import { ShopReport } from "./ShopReport";
+import RevenuePage from "../revenue/page";
 import { useEffect, useState } from "react";
 import { useSession } from "@/features/auth/hooks/useSession";
 import { apiRequest, errorMessage } from "@/shared/http";
@@ -33,7 +35,7 @@ export default function DashboardPage() {
   const { user } = useSession();
   const canOrders = user?.permissions.includes("orders:view") ?? false;
   const canStock = user?.permissions.includes("warehouse:view") ?? false;
-  const canRevenue = user?.role === "super_admin" || user?.role === "accountant_qc";
+  const canRevenue = user?.permissions.includes("finance:view") ?? false;
   const canCreate = user?.permissions.includes("orders:create") ?? false;
   const canShip = user?.permissions.includes("orders:ship") ?? false;
   const [data, setData] = useState<DashboardData | null>(null);
@@ -57,7 +59,8 @@ export default function DashboardPage() {
   const completed = orders?.filter((order) => order.status === "completed") ?? [];
   const completedTotal = completed.reduce((sum, order) => sum + Number(order.total_amount), 0);
   const availableLots = data?.lots?.filter((lot) => Number(lot.available_quantity) > 0).length ?? 0;
-  const nextStatus = user?.role === "accountant_qc" ? "completed" : canShip && !canCreate ? "confirmed" : "pending";
+  const nextStatus = canShip && !canCreate ? "confirmed" : "pending";
+  if (canRevenue && !canOrders && !canStock) return <RevenuePage />;
 
   return <div className="mx-auto max-w-6xl space-y-6 pb-6">
     <div className="flex flex-wrap items-end justify-between gap-4">
@@ -71,13 +74,15 @@ export default function DashboardPage() {
         <div className="border-t border-slate-100 bg-cream/40 px-5 py-2.5 text-xs text-slate-600">Đã hủy: {count("cancelled").toLocaleString("vi-VN")} đơn</div>
       </section>}
 
+      {user?.role === "super_admin" && <ShopReport revision={revision} />}
+      {user?.permissions.includes("warehouse:dispatch") && !canOrders && <Link className="inline-flex rounded-lg bg-forest-dark px-4 py-3 text-white" href="/admin/dispatch">Mở phiếu chờ xuất giao</Link>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(250px,1fr)]">
         {orders && <section aria-labelledby="recent-heading" className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4"><div><h2 id="recent-heading" className="text-base font-semibold normal-case text-forest-dark">Đơn gần đây</h2><p className="mt-0.5 text-xs text-slate-600">5 đơn mới nhất</p></div><Link href="/admin/orders" className="text-sm font-semibold text-mushroom hover:underline">Xem tất cả</Link></div>
           {orders.length === 0 ? <p className="px-5 py-8 text-sm text-slate-600">Chưa có đơn hàng nào.</p> : <ul className="divide-y divide-slate-100">{orders.slice(0, 5).map((order) => <li key={order.id}><Link href={`/admin/orders?order=${order.id}`} className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-slate-50"><div><p className="text-sm font-semibold text-forest-dark">{order.order_code}</p><p className="mt-0.5 text-xs text-slate-600">{date(order.created_at)} · {statuses[order.status] ?? order.status_label}</p></div><span className="text-sm font-semibold tabular-nums text-slate-800">{money(Number(order.total_amount))}</span></Link></li>)}</ul>}
         </section>}
         <div className="space-y-5">
           <section aria-labelledby="work-heading" className="rounded-xl border border-slate-200 bg-white p-5"><h2 id="work-heading" className="text-base font-semibold normal-case text-forest-dark">Công việc của bạn</h2><p className="mt-1 text-xs leading-5 text-slate-600">Truy cập nhanh các chức năng theo quyền tài khoản.</p><div className="mt-3 divide-y divide-slate-100">
-            {orders && <Link href={`/admin/orders?status=${nextStatus}`} className="flex min-h-12 items-center gap-3 py-2 text-sm font-medium text-slate-800 hover:text-mushroom"><ClipboardList className="size-4 text-copper" aria-hidden="true" /><span className="flex-1">{nextStatus === "confirmed" ? "Đơn chờ xuất giao" : nextStatus === "completed" ? "Đơn đã hoàn thành" : "Đơn chờ xác nhận"}</span><span className="tabular-nums text-slate-600">{count(nextStatus)}</span><ArrowRight className="size-4" aria-hidden="true" /></Link>}
+            {orders && <Link href={`/admin/orders?status=${nextStatus}`} className="flex min-h-12 items-center gap-3 py-2 text-sm font-medium text-slate-800 hover:text-mushroom"><ClipboardList className="size-4 text-copper" aria-hidden="true" /><span className="flex-1">{nextStatus === "confirmed" ? "Đơn chờ xuất giao" : "Đơn chờ xác nhận"}</span><span className="tabular-nums text-slate-600">{count(nextStatus)}</span><ArrowRight className="size-4" aria-hidden="true" /></Link>}
             {canCreate && <Link href="/admin/orders?create=1" className="flex min-h-12 items-center gap-3 py-2 text-sm font-medium text-slate-800 hover:text-mushroom"><PackageCheck className="size-4 text-copper" aria-hidden="true" /><span className="flex-1">Tạo đơn hàng</span><ArrowRight className="size-4" aria-hidden="true" /></Link>}
             {canStock && <Link href="/admin/inventory" className="flex min-h-12 items-center gap-3 py-2 text-sm font-medium text-slate-800 hover:text-mushroom"><Boxes className="size-4 text-copper" aria-hidden="true" /><span className="flex-1">Xem tồn kho</span><ArrowRight className="size-4" aria-hidden="true" /></Link>}
             {canShip && canCreate && <Link href="/admin/orders?status=confirmed" className="flex min-h-12 items-center gap-3 py-2 text-sm font-medium text-slate-800 hover:text-mushroom"><Truck className="size-4 text-copper" aria-hidden="true" /><span className="flex-1">Đơn chờ xuất giao</span><span className="tabular-nums text-slate-600">{count("confirmed")}</span><ArrowRight className="size-4" aria-hidden="true" /></Link>}
