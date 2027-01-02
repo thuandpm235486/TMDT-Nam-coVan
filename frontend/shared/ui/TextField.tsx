@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -7,7 +7,10 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
-export function TextField({ label, hint, error, className, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, className, id, ...rest }: TextFieldProps) {
+  const generatedId = useId();
+  const fieldId = id || generatedId;
+  const descriptionId = `${fieldId}-description`;
   return (
     <label className="block text-sm">
       <span className="mb-1.5 block font-medium text-slate-700">
@@ -15,6 +18,9 @@ export function TextField({ label, hint, error, className, ...rest }: TextFieldP
         {rest.required && <span className="ml-0.5 text-red-500">*</span>}
       </span>
       <input
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[rest["aria-describedby"], (error || hint) ? descriptionId : null].filter(Boolean).join(" ") || undefined}
         className={cn(
           "h-9 w-full rounded-lg border bg-white px-3 py-1.5 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500",
           error
@@ -24,8 +30,8 @@ export function TextField({ label, hint, error, className, ...rest }: TextFieldP
         )}
         {...rest}
       />
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
-      {!error && hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {error && <span id={descriptionId} className="mt-1 block text-xs text-red-600">{error}</span>}
+      {!error && hint && <span id={descriptionId} className="mt-1 block text-xs text-slate-500">{hint}</span>}
     </label>
   );
 }

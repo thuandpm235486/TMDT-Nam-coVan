@@ -1,4 +1,5 @@
 import "./globals.css";
+import { StoreAnalytics } from "@/features/storefront/components/StoreAnalytics";
 import type { Metadata } from "next";
 import { Playfair_Display } from "next/font/google";
 import { Toaster } from "sonner";
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi" className={playfairDisplay.variable}>
       <body className="min-h-screen bg-slate-50 font-sans text-sm text-slate-900 antialiased">
+        <StoreAnalytics />
         {children}
         <Toaster
           position="top-right"

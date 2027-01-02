@@ -64,7 +64,7 @@ export async function listOrderProducts(): Promise<OrderProductOption[]> {
     sku: p.sku,
     name: p.name,
     unit: p.unit,
-    availableQuantity: Number(p.available_quantity),
+    availableQuantity: p.available_quantity === null ? null : Number(p.available_quantity),
   }));
 }
 

@@ -100,4 +100,4 @@ class OrderProductOption(BaseModel):
     sku: str
     name: str
     unit: str
-    available_quantity: Decimal
+    available_quantity: Decimal | None = None

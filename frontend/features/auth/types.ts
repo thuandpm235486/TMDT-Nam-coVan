@@ -6,20 +6,12 @@ export interface UserDto {
   role: string;
   role_name: string;
   is_active: boolean;
-  mfa_enabled: boolean;
   permissions: string[];
 }
 
 export interface TokenDto {
-  access_token: string | null;
+  access_token: string;
   token_type: string;
-  mfa_required: boolean;
-  mfa_token: string | null;
-}
-
-export interface MfaSetupDto {
-  secret: string;
-  otpauth_uri: string;
 }
 
 // --- Type dùng trong UI (camelCase) ---
@@ -30,18 +22,7 @@ export interface SessionUser {
   role: string;
   roleName: string;
   isActive: boolean;
-  mfaEnabled: boolean;
   permissions: string[]; // dạng "warehouse:view"
-}
-
-export interface LoginResult {
-  mfaRequired: boolean;
-  mfaToken: string | null;
-}
-
-export interface MfaSetupInfo {
-  secret: string;
-  otpauthUri: string;
 }
 
 export interface LoginInput {
@@ -58,7 +39,6 @@ export interface SessionState {
 
 export interface SessionContextValue extends SessionState {
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
 }
 
 // Khớp backend app/core/rbac.py

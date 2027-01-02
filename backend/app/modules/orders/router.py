@@ -3,6 +3,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 from datetime import timedelta
 from decimal import Decimal
+from uuid import UUID
+from sqlalchemy import update
+from app.store_visits import StoreVisit
 import jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +18,7 @@ from app.modules.orders import service
 from app.modules.orders.schemas import OrderActionIn, OrderIn, OrderOut, OrderProductOption, ShipOrderIn
 from app.modules.users.models import User
 from app.modules.ecom_catalog.models import EcomProduct, ProductVariant
-from app.modules.products.models import ProductCategory
+from app.modules.products.models import Product, ProductCategory
 from app.core.config import settings
 from app.core.security import create_token, decode_token
 from app.modules.orders.schemas import OrderItemIn
@@ -152,6 +155,7 @@ async def cancel_from_receipt(order_code: str, body: ReceiptCancelIn, request: R
 
 
 class CheckoutIn(BaseModel):
+    visit_id: UUID | None = None
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     customer_name: str = Field(min_length=2, max_length=255)
     customer_phone: str = Field(min_length=8, max_length=30)
@@ -174,6 +178,8 @@ async def checkout(body: CheckoutIn, request: Request, db: AsyncSession = Depend
     actor = await db.scalar(select(User).where(User.email == settings.first_admin_email))
     if actor is None:
         raise HTTPException(503, "Chưa cấu hình tài khoản xử lý đơn hàng")
+    if body.visit_id:
+        await db.execute(update(StoreVisit).where(StoreVisit.id == str(body.visit_id)).values(converted=True))
     order = await service.create_order(db, actor, OrderIn(
         customer_name=body.customer_name, customer_phone=body.customer_phone,
         shipping_address=body.shipping_address,
@@ -182,7 +188,7 @@ async def checkout(body: CheckoutIn, request: Request, db: AsyncSession = Depend
         items=[OrderItemIn(product_id=by_id[i.variant_id].product_id, quantity=i.quantity,
                            unit_price=by_id[i.variant_id].retail_price) for i in body.items],
     ), client_ip(request), customer_user_id=customer.id if customer else None,
-       shipping_method=body.shipping_method, shipping_fee_estimate=Decimal(shipping["fee"]),
+       shipping_method=body.shipping_method, shipping_fee_estimate=Decimal(shipping["fee"]), reserve_stock=True,
        shipping_weight_grams=shipping["total_weight_grams"], shipping_weight_estimated=shipping["weight_estimated"],
        shipping_eta_min_days=shipping["eta_min_days"], shipping_eta_max_days=shipping["eta_max_days"])
     return {
@@ -201,28 +207,43 @@ async def checkout(body: CheckoutIn, request: Request, db: AsyncSession = Depend
 
 @router.get("/products", response_model=list[OrderProductOption])
 async def list_order_products(
-    _: User = Depends(require_permission(M, "view")),
+    actor: User = Depends(require_permission(M, "view")),
     db: AsyncSession = Depends(get_db),
 ):
+    if actor.role.code == "sales_cs":
+        products = await db.scalars(select(Product).join(ProductVariant, ProductVariant.product_id == Product.id)
+            .join(EcomProduct, EcomProduct.id == ProductVariant.ecom_product_id)
+            .join(ProductCategory, ProductCategory.id == EcomProduct.category_id)
+            .where(Product.is_active.is_(True), Product.product_type == "finished_good",
+                   ProductVariant.is_active.is_(True), EcomProduct.is_published.is_(True),
+                   ProductCategory.is_active.is_(True)).distinct().order_by(Product.sku))
+        return [OrderProductOption(id=p.id, sku=p.sku, name=p.name, unit=p.unit) for p in products]
     return await service.list_order_products(db)
+
+
+def staff_order(order: OrderOut, actor: User) -> OrderOut:
+    if actor.role.code == "sales_cs":
+        for item in order.items:
+            item.allocations = []
+    return order
 
 
 @router.get("", response_model=list[OrderOut])
 async def list_orders(
     status: str | None = None,
-    _: User = Depends(require_permission(M, "view")),
+    actor: User = Depends(require_permission(M, "view")),
     db: AsyncSession = Depends(get_db),
 ):
-    return await service.list_orders(db, status=status)
+    return [staff_order(o, actor) for o in await service.list_orders(db, status=status)]
 
 
 @router.get("/{order_id}", response_model=OrderOut)
 async def get_order(
     order_id: int,
-    _: User = Depends(require_permission(M, "view")),
+    actor: User = Depends(require_permission(M, "view")),
     db: AsyncSession = Depends(get_db),
 ):
-    return await service.get_order(db, order_id)
+    return staff_order(await service.get_order(db, order_id), actor)
 
 
 @router.post("", response_model=OrderOut, status_code=201)
@@ -245,7 +266,7 @@ async def create_order(
             prices.setdefault(product_id, set()).add(retail_price)
         if any(item.unit_price not in prices.get(item.product_id, set()) for item in body.items):
             raise HTTPException(403, "Đơn giá phải khớp với giá sản phẩm đang bán")
-    return await service.create_order(db, actor, body, client_ip(request))
+    return staff_order(await service.create_order(db, actor, body, client_ip(request)), actor)
 
 
 @router.post("/{order_id}/confirm", response_model=OrderOut)
@@ -256,7 +277,7 @@ async def confirm_order(
     actor: User = Depends(require_permission(M, "update")),
     db: AsyncSession = Depends(get_db),
 ):
-    return await service.confirm_order(db, actor, order_id, body, client_ip(request))
+    return staff_order(await service.confirm_order(db, actor, order_id, body, client_ip(request)), actor)
 
 
 @router.post("/{order_id}/ship", response_model=OrderOut)
@@ -277,7 +298,7 @@ async def complete_order(
     actor: User = Depends(require_permission(M, "update")),
     db: AsyncSession = Depends(get_db),
 ):
-    return await service.complete_order(db, actor, order_id, client_ip(request))
+    return staff_order(await service.complete_order(db, actor, order_id, client_ip(request)), actor)
 
 
 @router.post("/{order_id}/cancel", response_model=OrderOut)

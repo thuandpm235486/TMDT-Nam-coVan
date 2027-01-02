@@ -111,7 +111,7 @@ export interface OrderProductOptionDto {
   sku: string;
   name: string;
   unit: string;
-  available_quantity: string | number;
+  available_quantity: string | number | null;
 }
 
 export interface OrderProductOption {
@@ -119,7 +119,7 @@ export interface OrderProductOption {
   sku: string;
   name: string;
   unit: string;
-  availableQuantity: number;
+  availableQuantity: number | null;
 }
 
 export interface OrderPriceTier {

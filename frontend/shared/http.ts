@@ -82,7 +82,7 @@ export async function refreshAccessToken(scope: SessionScope = currentSessionSco
   return refreshInFlight[scope];
 }
 
-const NO_REFRESH_PATHS = new Set(["/auth/login", "/auth/mfa/verify-login", "/auth/refresh", "/auth/logout"]);
+const NO_REFRESH_PATHS = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 
 export async function apiRequest<T>(method: HttpMethod, path: string, body?: unknown, scope: SessionScope = currentSessionScope()): Promise<T> {
   let res = await send(method, path, body, scope);

@@ -9,6 +9,7 @@
 *.pfx
 
 # Local databases and backups
+backups/
 *.db
 *.db-*
 *.sqlite

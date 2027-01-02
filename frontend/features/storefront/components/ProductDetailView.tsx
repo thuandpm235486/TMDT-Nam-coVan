@@ -11,6 +11,7 @@ import { beginDirectCheckout, useStoreCart } from "../hooks/useStoreCart";
 import { resolveProductImage } from "../productImage";
 import { BatchIotCertificateCard } from "./BatchIotCertificateCard";
 import { StoreFooter } from "./StoreFooter";
+import { Recommendations } from "./Recommendations";
 import { StoreHeader } from "./StoreHeader";
 
 const formatVnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
@@ -247,6 +248,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             </div>
           </div>
         )}
+        {product && !loading && !error && <Recommendations slugs={[product.slug]} />}
       </main>
 
       <StoreFooter />

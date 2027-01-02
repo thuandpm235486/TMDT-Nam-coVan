@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     first_admin_password: str = Field(min_length=8)
     seed_dev_users: bool
     dev_user_password: str
+    store_demo_orders: bool = False
+    reorder_point: int = Field(default=10, ge=0)
 
     # --- IoT bridge (T05): ThingsBoard SCADA + Redis cache ---
     # Mọi biến bên dưới đều có mặc định an toàn: không cấu hình thì iot_bridge tự trả
